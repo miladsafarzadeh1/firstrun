@@ -1,0 +1,419 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Audit, AuditContext, Screen } from '../lib/types'
+import { imageFileToScreens, videoFileToScreens, MAX_SCREENS, formatTime } from '../lib/images'
+import { estimateRun } from '../lib/pipeline'
+import { getModel, isMockMode, modelInfo } from '../lib/settings'
+import { newId, saveAudit } from '../lib/storage'
+import { startMapping } from '../lib/runner'
+import { navigate, useAudit, useSettings } from '../lib/hooks'
+import { Icon, Modal, Spinner, toast } from '../components/ui'
+import { ApiKeyForm } from '../components/ApiKeyForm'
+import { ScreenViewer } from '../components/ScreenViewer'
+import './pages.css'
+
+type Pending = Omit<Screen, 'id'> & { key: string }
+
+const PLATFORMS = ['Web (desktop)', 'Web (mobile)', 'iOS app', 'Android app', 'Desktop app', 'Other']
+
+const emptyContext: AuditContext = {
+  productName: '',
+  productType: '',
+  persona: '',
+  activationEvent: '',
+  platform: '',
+  notes: '',
+  metrics: {},
+}
+
+let keySeq = 0
+const nextKey = () => `k${++keySeq}`
+
+export function NewAudit({ fromId }: { fromId?: string }) {
+  const parent = useAudit(fromId)
+  const { hasKey, model } = useSettings()
+  const mock = isMockMode()
+  const [screens, setScreens] = useState<Pending[]>([])
+  const [ctx, setCtx] = useState<AuditContext>(emptyContext)
+  const [showMetrics, setShowMetrics] = useState(false)
+  const [busy, setBusy] = useState<{ label: string; progress?: number; cancellable?: boolean } | null>(null)
+  const [drag, setDrag] = useState(false)
+  const [keyOpen, setKeyOpen] = useState(false)
+  const [viewing, setViewing] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    if (parent) {
+      setCtx({ ...parent.context, productName: parent.context.productName.replace(/\s*\(sample\)$/, '') })
+      if (Object.values(parent.context.metrics || {}).some(Boolean)) setShowMetrics(true)
+    }
+  }, [parent])
+
+  const addFiles = useCallback(
+    async (files: File[]) => {
+      const images = files.filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+      const videos = files.filter((f) => f.type.startsWith('video/'))
+      const other = files.length - images.length - videos.length
+      if (other > 0) toast(`${other} file${other > 1 ? 's' : ''} skipped — use images or a video`)
+      const out: Pending[] = []
+      try {
+        for (let i = 0; i < images.length; i++) {
+          setBusy({ label: `Preparing images (${i + 1} of ${images.length})`, progress: i / images.length })
+          const parts = await imageFileToScreens(images[i])
+          parts.forEach((p) => out.push({ ...p, key: nextKey() }))
+        }
+        for (const v of videos) {
+          const ac = new AbortController()
+          abortRef.current = ac
+          setBusy({ label: `Finding distinct screens in ${v.name}`, progress: 0, cancellable: true })
+          const frames = await videoFileToScreens(v, {
+            maxFrames: 30,
+            signal: ac.signal,
+            onProgress: (p, kept) => setBusy({ label: `Finding distinct screens in ${v.name} (${kept} found)`, progress: p, cancellable: true }),
+          })
+          frames.forEach((p) => out.push({ ...p, key: nextKey() }))
+          toast(`${frames.length} screens extracted from the recording`)
+        }
+      } catch (e) {
+        if (!(e instanceof Error && e.message === 'Cancelled')) toast(e instanceof Error ? e.message : 'Could not read that file')
+      } finally {
+        setBusy(null)
+        abortRef.current = null
+      }
+      setScreens((prev) => {
+        const merged = [...prev, ...out]
+        if (merged.length > MAX_SCREENS) toast(`Kept the first ${MAX_SCREENS} screens. Remove some to add more.`)
+        return merged.slice(0, MAX_SCREENS)
+      })
+    },
+    [],
+  )
+
+  // paste screenshots straight from the clipboard
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
+      const files = Array.from(e.clipboardData?.files || []).filter((f) => f.type.startsWith('image/'))
+      if (files.length) {
+        e.preventDefault()
+        addFiles(files.map((f, i) => new File([f], `pasted-${Date.now()}-${i}.png`, { type: f.type })))
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [addFiles])
+
+  const move = (i: number, d: -1 | 1) =>
+    setScreens((s) => {
+      const j = i + d
+      if (j < 0 || j >= s.length) return s
+      const c = [...s]
+      ;[c[i], c[j]] = [c[j], c[i]]
+      return c
+    })
+
+  const est = estimateRun(screens, model)
+  const canRun = screens.length >= 2 && ctx.productName.trim().length > 0 && !busy && !submitting
+  const viewerScreens: Screen[] = screens.map((s, i) => ({ ...s, id: `S${i + 1}` }))
+
+  async function run(keyJustAdded = false) {
+    if (!canRun) return
+    if (!hasKey && !mock && !keyJustAdded) {
+      setKeyOpen(true)
+      return
+    }
+    setSubmitting(true)
+    const now = Date.now()
+    const audit: Audit = {
+      id: newId(),
+      createdAt: now,
+      updatedAt: now,
+      version: parent ? parent.version + 1 : 1,
+      parentId: parent ? parent.id : undefined,
+      status: 'draft',
+      context: { ...ctx, productName: ctx.productName.trim() },
+      screens: screens.map(({ key: _k, ...s }, i) => {
+        void _k
+        return { ...s, id: `S${i + 1}` }
+      }),
+      steps: [],
+      feedback: {},
+      revisions: 0,
+      model: getModel(),
+      usage: { inputTokens: 0, outputTokens: 0 },
+    }
+    try {
+      await saveAudit(audit)
+      startMapping(audit.id)
+      navigate(`/audit/${audit.id}`)
+    } catch (e) {
+      setSubmitting(false)
+      toast(
+        e instanceof Error && /quota/i.test(e.message)
+          ? 'Your browser storage is full. Delete old audits in Audits, then try again.'
+          : 'Could not save the audit in this browser.',
+      )
+    }
+  }
+
+  const set = <K extends keyof AuditContext>(k: K, v: AuditContext[K]) => setCtx((c) => ({ ...c, [k]: v }))
+  const setMetric = (k: keyof AuditContext['metrics'], v: string) => setCtx((c) => ({ ...c, metrics: { ...c.metrics, [k]: v } }))
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <h2>{parent ? `New version of ${ctx.productName || 'this product'}` : 'New audit'}</h2>
+        <p className="lead">
+          {parent
+            ? `Upload the updated flow. FirstRun will audit it and compare it with v${parent.version}.`
+            : 'Upload the path a brand-new user takes from sign-up to their first meaningful result.'}
+        </p>
+      </div>
+
+      <div className="new-layout">
+        <div className="stack" style={{ ['--gap' as string]: '40px' }}>
+          <section>
+            <div className="step-label">
+              <span className="n">1</span>
+              <h3>Upload the flow</h3>
+            </div>
+            <div
+              className={`dropzone ${drag ? 'drag' : ''}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => !busy && fileRef.current?.click()}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && fileRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault()
+                setDrag(true)
+              }}
+              onDragLeave={() => setDrag(false)}
+              onDrop={(e) => {
+                e.preventDefault()
+                setDrag(false)
+                if (!busy) addFiles(Array.from(e.dataTransfer.files))
+              }}
+            >
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept="image/*,video/mp4,video/webm,video/quicktime"
+                hidden
+                onChange={(e) => {
+                  addFiles(Array.from(e.target.files || []))
+                  e.target.value = ''
+                }}
+              />
+              {busy ? (
+                <div className="stack" style={{ maxWidth: 420, margin: '0 auto', ['--gap' as string]: '12px' }}>
+                  <div className="row" style={{ justifyContent: 'center' }}>
+                    <Spinner /> <span>{busy.label}</span>
+                  </div>
+                  {busy.progress !== undefined && (
+                    <div className="progress">
+                      <i style={{ width: `${Math.round(busy.progress * 100)}%` }} />
+                    </div>
+                  )}
+                  {busy.cancellable && (
+                    <button
+                      className="btn btn-sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        abortRef.current?.abort()
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="row" style={{ justifyContent: 'center', marginBottom: 10 }}>
+                    <Icon name="upload" size={22} />
+                  </div>
+                  <p style={{ fontWeight: 600 }}>Drop screenshots or a screen recording here</p>
+                  <p className="small muted" style={{ marginTop: 6 }}>
+                    PNG, JPG or WebP in flow order, or an MP4 / WebM recording up to 10 minutes. You can also paste screenshots.
+                  </p>
+                  <span className="btn btn-sm" style={{ marginTop: 16 }}>
+                    Choose files
+                  </span>
+                </>
+              )}
+            </div>
+
+            {screens.length > 0 && (
+              <div style={{ marginTop: 20 }}>
+                <div className="spread" style={{ marginBottom: 12 }}>
+                  <p className="small muted">
+                    {screens.length} screens, in the order the user sees them. Images are sorted by file name; use the arrows to fix the order.
+                  </p>
+                  <button className="btn btn-sm btn-ghost" onClick={() => setScreens([])}>
+                    Remove all
+                  </button>
+                </div>
+                {screens.length > 30 && (
+                  <div className="callout callout-warn small" style={{ marginBottom: 12 }}>
+                    Audits work best with 5–25 screens. Remove duplicates or loading states to keep findings sharp and cost down.
+                  </div>
+                )}
+                <div className="screens-grid">
+                  {screens.map((s, i) => (
+                    <div className="screen-tile" key={s.key}>
+                      <button className="img" onClick={() => setViewing(`S${i + 1}`)} aria-label={`View screen S${i + 1}`}>
+                        <img src={s.dataUrl} alt="" />
+                      </button>
+                      <div className="bar">
+                        <span className="row" style={{ gap: 6 }}>
+                          <b>S{i + 1}</b>
+                          {s.timestamp !== undefined && <span className="faint">{formatTime(s.timestamp)}</span>}
+                        </span>
+                        <span className="row" style={{ gap: 2 }}>
+                          <button className="btn btn-icon btn-ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move earlier">
+                            <span style={{ transform: 'rotate(-90deg)', display: 'inline-flex' }}>
+                              <Icon name="up" />
+                            </span>
+                          </button>
+                          <button className="btn btn-icon btn-ghost" onClick={() => move(i, 1)} disabled={i === screens.length - 1} aria-label="Move later">
+                            <span style={{ transform: 'rotate(90deg)', display: 'inline-flex' }}>
+                              <Icon name="up" />
+                            </span>
+                          </button>
+                          <button className="btn btn-icon btn-ghost" onClick={() => setScreens((x) => x.filter((_, j) => j !== i))} aria-label="Remove screen">
+                            <Icon name="trash" />
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section>
+            <div className="step-label">
+              <span className="n">2</span>
+              <h3>Tell FirstRun what it is looking at</h3>
+            </div>
+            <div className="panel stack">
+              <label className="field">
+                <span className="label">Product name</span>
+                <input className="input" value={ctx.productName} onChange={(e) => set('productName', e.target.value)} placeholder="Acme Analytics" />
+              </label>
+              <label className="field">
+                <span className="label">
+                  Activation event <span className="opt">optional</span>
+                </span>
+                <input
+                  className="input"
+                  value={ctx.activationEvent}
+                  onChange={(e) => set('activationEvent', e.target.value)}
+                  placeholder="Creates a dashboard and connects one data source within 24 hours"
+                />
+                <span className="hint">The action that best predicts a user sticks around. Leave it blank and FirstRun will suggest one for you to confirm.</span>
+              </label>
+              <div className="grid-2">
+                <label className="field">
+                  <span className="label">
+                    Target user <span className="opt">optional</span>
+                  </span>
+                  <input className="input" value={ctx.persona} onChange={(e) => set('persona', e.target.value)} placeholder="Ops lead at a 50-person startup" />
+                </label>
+                <label className="field">
+                  <span className="label">
+                    Platform <span className="opt">optional</span>
+                  </span>
+                  <select className="select" value={ctx.platform} onChange={(e) => set('platform', e.target.value)}>
+                    <option value="">Let FirstRun tell from the screens</option>
+                    {PLATFORMS.map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className="field">
+                <span className="label">
+                  Anything the screens don't show <span className="opt">optional</span>
+                </span>
+                <textarea
+                  className="textarea"
+                  value={ctx.notes}
+                  onChange={(e) => set('notes', e.target.value)}
+                  placeholder="Most users arrive from a teammate's invite. We send a welcome email after sign-up."
+                />
+              </label>
+              {showMetrics ? (
+                <div>
+                  <span className="label">
+                    Current metrics <span className="opt">optional, used to frame the experiments</span>
+                  </span>
+                  <div className="grid-2" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+                    <input className="input" value={ctx.metrics.signupToActivation || ''} onChange={(e) => setMetric('signupToActivation', e.target.value)} placeholder="Sign-up → activation, e.g. 22%" aria-label="Sign-up to activation rate" />
+                    <input className="input" value={ctx.metrics.d1Retention || ''} onChange={(e) => setMetric('d1Retention', e.target.value)} placeholder="Day-1 retention" aria-label="Day 1 retention" />
+                    <input className="input" value={ctx.metrics.d7Retention || ''} onChange={(e) => setMetric('d7Retention', e.target.value)} placeholder="Day-7 retention" aria-label="Day 7 retention" />
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <button className="btn btn-sm" onClick={() => setShowMetrics(true)}>
+                    Add current metrics
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <aside className="new-side">
+          <div className="panel estimate">
+            <h4>Before you run it</h4>
+            <dl>
+              <dt>Screens</dt>
+              <dd>{screens.length}</dd>
+              <dt>Model</dt>
+              <dd>{modelInfo(model).label}</dd>
+              <dt>Estimated tokens</dt>
+              <dd>{screens.length ? `~${Math.round((est.inputTokens + est.outputTokens) / 1000)}k` : '—'}</dd>
+              <dt>Estimated cost</dt>
+              <dd>{mock ? 'Free (mock mode)' : screens.length ? `~$${est.cost.toFixed(2)}` : '—'}</dd>
+            </dl>
+            <p className="tiny muted" style={{ marginTop: 10 }}>
+              Billed by Anthropic to your API key. You can review the flow map before the main analysis runs.{' '}
+              <a href="#/settings">Change model</a>
+            </p>
+            <button className="btn btn-primary btn-lg" style={{ width: '100%', marginTop: 16 }} disabled={!canRun} onClick={() => run()}>
+              {submitting ? <Spinner /> : !hasKey && !mock ? 'Add API key and map the flow' : 'Map the flow'}
+            </button>
+            {!canRun && !busy && (
+              <p className="tiny muted" style={{ marginTop: 8 }}>
+                {screens.length < 2 ? 'Add at least 2 screens.' : !ctx.productName.trim() ? 'Add the product name.' : ''}
+              </p>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      <ScreenViewer screens={viewerScreens} openId={viewing} onClose={() => setViewing(null)} />
+
+      <Modal open={keyOpen} onClose={() => setKeyOpen(false)} label="Add your API key">
+        <div className="stack">
+          <h3>Add your Anthropic API key</h3>
+          <p className="small muted">
+            FirstRun calls Claude from your browser with your own key, so audits are billed to you by Anthropic and nothing passes through a
+            FirstRun server.
+          </p>
+          <ApiKeyForm
+            onSaved={() => {
+              setKeyOpen(false)
+              setTimeout(() => run(true), 0)
+            }}
+          />
+        </div>
+      </Modal>
+    </div>
+  )
+}

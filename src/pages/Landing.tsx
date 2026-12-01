@@ -1,0 +1,227 @@
+import { Lane, LaneLegend } from '../components/Lane'
+import { FindingCard } from '../components/report/FindingCard'
+import { ExperimentCard } from '../components/report/ExperimentCard'
+import { DIMENSIONS, overallScore, scoreBand } from '../lib/rubric'
+import { getSample, SAMPLE_V1_ID } from '../lib/sample'
+import { flowStats, formatDuration } from '../lib/pipeline'
+import './landing.css'
+
+export function Landing() {
+  const sample = getSample(SAMPLE_V1_ID)!
+  const r = sample.result!
+  const stats = flowStats(sample.steps)
+  const overall = overallScore(r.scores)
+  const band = scoreBand(overall)
+
+  return (
+    <div className="landing">
+      <section className="page hero">
+        <div className="hero-copy">
+          <h1>Find what stands between new users and their first win.</h1>
+          <p className="lead">
+            Drop in screenshots or a screen recording of your onboarding. FirstRun maps every step, scores the flow against ten activation
+            principles with evidence from your screens, and gives you a ranked experiment plan with the events to measure it.
+          </p>
+          <div className="row" style={{ marginTop: 28 }}>
+            <a className="btn btn-primary btn-lg" href="#/new">
+              Audit your onboarding
+            </a>
+            <a className="btn btn-lg" href={`#/audit/${SAMPLE_V1_ID}`}>
+              Open the sample audit
+            </a>
+          </div>
+          <p className="small muted" style={{ marginTop: 14 }}>
+            Free and open. Bring your own Anthropic API key; a typical audit costs about $0.15–$0.40 in API usage.
+          </p>
+        </div>
+
+        <a className="hero-demo panel" href={`#/audit/${SAMPLE_V1_ID}`} aria-label="Open the Taskloom sample audit">
+          <div className="spread" style={{ marginBottom: 18 }}>
+            <div>
+              <h3 style={{ fontSize: '1.05rem' }}>Taskloom sign-up, audited</h3>
+              <p className="small muted">Sample report for a fictional project-management tool</p>
+            </div>
+            <div className="hero-score">
+              <span className="num">{overall}</span>
+              <span>
+                <b>{band.label}</b>
+                <br />
+                <span className="muted">out of 100</span>
+              </span>
+            </div>
+          </div>
+          <Lane steps={sample.steps} screens={sample.screens} friction={r.friction} compact />
+          <div className="stats" style={{ marginTop: 18 }}>
+            <div className="stat">
+              <b>{stats.stepsToValue}</b>
+              <span>steps to first value</span>
+            </div>
+            <div className="stat">
+              <b>{formatDuration(stats.secondsToValue)}</b>
+              <span>estimated time to value</span>
+            </div>
+            <div className="stat">
+              <b>{stats.fieldsToValue}</b>
+              <span>fields before value</span>
+            </div>
+            <div className="stat">
+              <b>{r.findings.filter((f) => f.severity === 'high').length}</b>
+              <span>high-severity findings</span>
+            </div>
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <LaneLegend />
+          </div>
+        </a>
+      </section>
+
+      <section className="page band">
+        <div className="section-head">
+          <h2>How an audit works</h2>
+        </div>
+        <ol className="how">
+          <li>
+            <h4>Upload the flow</h4>
+            <p className="muted">Screenshots in order, or a screen recording. FirstRun pulls the distinct screens out of a video right in your browser.</p>
+          </li>
+          <li>
+            <h4>Check the map</h4>
+            <p className="muted">
+              Before judging anything, FirstRun shows how it read your flow: the steps, what it assumed about your product, and where it thinks
+              value lands. Fix what it got wrong.
+            </p>
+          </li>
+          <li>
+            <h4>Get the audit</h4>
+            <p className="muted">A score out of 100, findings tied to exact screens, a friction map, experiments ranked by ICE, and a tracking plan.</p>
+          </li>
+          <li>
+            <h4>Push back, then re-audit</h4>
+            <p className="muted">
+              Disagree with a finding and say why, and it re-evaluates. Ship your changes, upload the new version, and see what improved.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section className="page band">
+        <div className="section-head">
+          <div>
+            <h2>Every finding points at a screen</h2>
+            <p className="muted" style={{ marginTop: 8 }}>
+              No generic advice. Each finding cites the steps and screens it comes from, says how sure it is, and suggests a change you could
+              ship this sprint. This one is from the sample report.
+            </p>
+          </div>
+        </div>
+        <div className="evidence-demo">
+          <FindingCard finding={r.findings[0]} readOnly />
+          <ExperimentCard experiment={r.experiments[0]} />
+        </div>
+      </section>
+
+      <section className="page band">
+        <div className="section-head">
+          <div>
+            <h2>The FirstRun activation framework</h2>
+            <p className="muted" style={{ marginTop: 8 }}>
+              Ten questions every onboarding has to answer. Each is scored 0–3 against written anchors, so scores mean the same thing from one
+              audit to the next.
+            </p>
+          </div>
+        </div>
+        <dl className="framework">
+          {DIMENSIONS.map((d) => (
+            <div key={d.id}>
+              <dt>{d.name}</dt>
+              <dd className="muted">{d.question}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="page band">
+        <div className="privacy-grid">
+          <div>
+            <h2>Your key, your browser</h2>
+            <p className="muted" style={{ marginTop: 10 }}>
+              FirstRun has no server and no accounts. It is a web page that talks to Claude using your own Anthropic API key, so you see and
+              control every cent of usage.
+            </p>
+          </div>
+          <ul className="facts">
+            <li>
+              <b>Screens go one place.</b> Your screenshots travel from your browser straight to Anthropic's API. Nothing passes through
+              FirstRun.
+            </li>
+            <li>
+              <b>Audits stay on this device.</b> Reports are saved in your browser's storage. Export them as Markdown, PDF or a file you can
+              import elsewhere.
+            </li>
+            <li>
+              <b>Your key is yours.</b> It is stored only in this browser, and you can choose to clear it when the tab closes.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section className="page band">
+        <div className="section-head">
+          <h2>Questions</h2>
+        </div>
+        <div className="faq">
+          <details>
+            <summary>Does this replace my analytics?</summary>
+            <p className="muted">
+              No. FirstRun is a heuristic audit: it finds likely friction from what is on screen. Your funnel data tells you where people
+              actually drop. Use the tracking plan in each report to measure the experiments it suggests.
+            </p>
+          </details>
+          <details>
+            <summary>What should I upload?</summary>
+            <p className="muted">
+              The path a brand-new user takes from your landing or sign-up page to their first meaningful result. Use a fresh account. 5 to 25
+              screens works best. Recordings in MP4 or WebM up to 10 minutes are converted to screens in your browser.
+            </p>
+          </details>
+          <details>
+            <summary>What does it cost?</summary>
+            <p className="muted">
+              FirstRun is free. You pay Anthropic directly for API usage. With Claude Sonnet 5.5, a typical audit of 10 to 25 screens costs
+              about $0.15 to $0.40. Each audit shows an estimate before you run it and the actual token count after.
+            </p>
+          </details>
+          <details>
+            <summary>Can I audit a competitor's onboarding?</summary>
+            <p className="muted">
+              Yes, anything you can sign up for. Many teams start by auditing two competitors and their own flow side by side. If you publish a
+              teardown, critique the flow, not the people who built it.
+            </p>
+          </details>
+          <details>
+            <summary>Who made this?</summary>
+            <p className="muted">
+              <a href="https://milaad.net" target="_blank" rel="noreferrer">
+                Milad Safarzadeh
+              </a>
+              , a senior product designer who worked on onboarding, activation and retention at Toggl Track. The framework is the checklist he
+              used in practice.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section className="page band closing">
+        <h2>Audit your onboarding before your next sprint planning.</h2>
+        <div className="row" style={{ marginTop: 20 }}>
+          <a className="btn btn-primary btn-lg" href="#/new">
+            Audit your onboarding
+          </a>
+          <a className="btn btn-lg btn-ghost" href={`#/audit/${SAMPLE_V1_ID}`}>
+            See the sample first
+          </a>
+        </div>
+      </section>
+    </div>
+  )
+}

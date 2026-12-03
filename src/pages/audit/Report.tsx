@@ -151,7 +151,8 @@ export function Report({ audit }: { audit: Audit }) {
               )}
             </Menu>
           )}
-          <a className="btn btn-sm btn-primary" href={readOnly ? '#/new' : `#/new?from=${audit.id}`}>
+          <a className="btn btn-sm btn-cta" href={readOnly ? '#/new' : `#/new?from=${audit.id}`}>
+            <Icon name="plus" size={14} />
             {readOnly ? 'Audit your onboarding' : 'Audit a new version'}
           </a>
         </div>

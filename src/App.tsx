@@ -1,6 +1,7 @@
 import { useRoute, useSettings } from './lib/hooks'
 import { isMockMode } from './lib/settings'
-import { BrandMark, ToastHost } from './components/ui'
+import { BrandMark, Icon, ToastHost } from './components/ui'
+import { ThemeToggle } from './components/ThemeToggle'
 import { Landing } from './pages/Landing'
 import { Dashboard } from './pages/Dashboard'
 import { NewAudit } from './pages/NewAudit'
@@ -52,13 +53,15 @@ export default function App() {
             <a href="#/audits" aria-current={cur('audits') || cur('audit')}>
               Audits
             </a>
-            <a href="#/new" aria-current={cur('new')}>
-              New audit
-            </a>
             <a href="#/settings" aria-current={cur('settings')} className="key-pill" title={hasKey ? 'API key saved' : 'No API key yet'}>
               <span className={`dot ${hasKey || mock ? 'on' : 'off'}`} />
               <span className="hide-sm">Settings</span>
               <span className="sr-only">{hasKey ? '(API key saved)' : '(no API key)'}</span>
+            </a>
+            <ThemeToggle />
+            <a href="#/new" aria-current={cur('new')} className="btn btn-cta nav-cta" title="New audit">
+              <Icon name="plus" />
+              <span className="nav-cta-label">New audit</span>
             </a>
           </nav>
         </div>

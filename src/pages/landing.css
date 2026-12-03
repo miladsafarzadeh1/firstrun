@@ -251,12 +251,10 @@
   border: 1px solid var(--pv-bg);
   border-radius: var(--r-lg);
 }
-@media (prefers-color-scheme: dark) {
-  .privacy-grid {
-    --pv-bg: var(--surface);
-    --pv-fg: var(--ink);
-    border-color: var(--line);
-  }
+:root[data-theme='dark'] .privacy-grid {
+  --pv-bg: var(--surface);
+  --pv-fg: var(--ink);
+  border-color: var(--line);
 }
 .privacy-grid .muted {
   color: color-mix(in srgb, var(--pv-fg) 70%, var(--pv-bg));

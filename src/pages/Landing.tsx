@@ -2,6 +2,7 @@ import { Lane, LaneLegend } from '../components/Lane'
 import { FindingCard } from '../components/report/FindingCard'
 import { ExperimentCard } from '../components/report/ExperimentCard'
 import { HeroVisual } from '../components/HeroVisual'
+import { Icon } from '../components/ui'
 import { DIMENSIONS, overallScore, scoreBand } from '../lib/rubric'
 import { getSample, SAMPLE_V1_ID } from '../lib/sample'
 import { flowStats, formatDuration } from '../lib/pipeline'
@@ -25,7 +26,8 @@ export function Landing() {
             principles with evidence from your screens, and gives you a ranked experiment plan with the events to measure it.
           </p>
           <div className="row" style={{ marginTop: 28 }}>
-            <a className="btn btn-primary btn-lg" href="#/new">
+            <a className="btn btn-cta btn-lg" href="#/new">
+              <Icon name="plus" size={18} />
               Audit your onboarding
             </a>
             <a className="btn btn-lg" href={`#/audit/${SAMPLE_V1_ID}`}>
@@ -220,7 +222,8 @@ export function Landing() {
       <section className="page band closing">
         <h2>Audit your onboarding before your next sprint planning.</h2>
         <div className="row" style={{ marginTop: 20 }}>
-          <a className="btn btn-primary btn-lg" href="#/new">
+          <a className="btn btn-cta btn-lg" href="#/new">
+            <Icon name="plus" size={18} />
             Audit your onboarding
           </a>
           <a className="btn btn-lg btn-ghost" href={`#/audit/${SAMPLE_V1_ID}`}>

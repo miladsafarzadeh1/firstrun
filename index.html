@@ -6,6 +6,14 @@
     <title>FirstRun — activation audits for your onboarding</title>
     <meta name="description" content="Upload screenshots or a recording of your onboarding. FirstRun maps every step, scores it on 10 activation dimensions with evidence, and gives you a ranked experiment plan." />
     <meta name="theme-color" content="#15171c" />
+    <script>
+      // Set the theme before first paint so there is no flash. Keep in sync with src/lib/theme.ts.
+      try {
+        var t = localStorage.getItem('firstrun-theme')
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta property="og:type" content="website" />

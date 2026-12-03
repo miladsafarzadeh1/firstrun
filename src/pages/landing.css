@@ -6,8 +6,97 @@
   padding-top: 72px;
   padding-bottom: 32px;
 }
+.hero-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
 .hero-copy {
   max-width: 800px;
+}
+.hero-art {
+  display: flex;
+  justify-content: center;
+}
+@media (max-width: 960px) {
+  .hero-top {
+    grid-template-columns: 1fr;
+  }
+  .hero-art {
+    display: none;
+  }
+}
+
+/* Hero illustration */
+.hero-visual {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  overflow: visible;
+}
+.hv-track,
+.hv-progress {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.hv-track {
+  stroke: var(--line-strong);
+  stroke-dasharray: 2 8;
+}
+.hv-progress {
+  stroke: var(--ink);
+}
+.hv-node {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 2;
+}
+.hv-fill {
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+.hv-low {
+  fill: var(--low);
+}
+.hv-mid {
+  fill: var(--mid);
+}
+.hv-high {
+  fill: var(--high);
+}
+.hv-ring {
+  fill: none;
+  stroke: var(--high);
+  stroke-width: 2;
+}
+.hv-label {
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 550;
+  fill: var(--muted);
+}
+.hv-pole,
+.hv-check {
+  fill: var(--ink);
+}
+.hv-flag-bg {
+  fill: var(--surface);
+}
+.hv-flag-edge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.hv-user {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 2.5;
+}
+.hv-halo {
+  fill: var(--ink);
+  opacity: 0.1;
 }
 .hero-copy .lead {
   margin-top: 20px;

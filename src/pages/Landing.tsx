@@ -1,6 +1,7 @@
 import { Lane, LaneLegend } from '../components/Lane'
 import { FindingCard } from '../components/report/FindingCard'
 import { ExperimentCard } from '../components/report/ExperimentCard'
+import { HeroVisual } from '../components/HeroVisual'
 import { DIMENSIONS, overallScore, scoreBand } from '../lib/rubric'
 import { getSample, SAMPLE_V1_ID } from '../lib/sample'
 import { flowStats, formatDuration } from '../lib/pipeline'
@@ -16,6 +17,7 @@ export function Landing() {
   return (
     <div className="landing">
       <section className="page hero">
+        <div className="hero-top">
         <div className="hero-copy">
           <h1>Find what stands between new users and their first win.</h1>
           <p className="lead">
@@ -33,6 +35,10 @@ export function Landing() {
           <p className="small muted" style={{ marginTop: 14 }}>
             Free and open. Bring your own Anthropic API key; a typical audit costs about $0.15–$0.40 in API usage.
           </p>
+        </div>
+        <div className="hero-art">
+          <HeroVisual />
+        </div>
         </div>
 
         <a className="hero-demo panel" href={`#/audit/${SAMPLE_V1_ID}`} aria-label="Open the Taskloom sample audit">

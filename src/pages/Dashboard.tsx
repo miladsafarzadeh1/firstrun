@@ -3,7 +3,7 @@ import { useAuditList, navigate } from '../lib/hooks'
 import { deleteAudit, importAudit, listSamples } from '../lib/storage'
 import { scoreBand } from '../lib/rubric'
 import type { AuditSummary } from '../lib/types'
-import { Spinner, toast } from '../components/ui'
+import { Icon, Spinner, toast } from '../components/ui'
 import './pages.css'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -54,7 +54,8 @@ export function Dashboard() {
           <button className="btn" onClick={() => fileRef.current?.click()}>
             Import audit file
           </button>
-          <a className="btn btn-primary" href="#/new">
+          <a className="btn btn-cta" href="#/new">
+            <Icon name="plus" />
             New audit
           </a>
         </div>
@@ -70,7 +71,8 @@ export function Dashboard() {
             upload them. Or record your screen while you do it.
           </p>
           <div className="row" style={{ marginTop: 16 }}>
-            <a className="btn btn-primary" href="#/new">
+            <a className="btn btn-cta" href="#/new">
+              <Icon name="plus" />
               Start your first audit
             </a>
           </div>

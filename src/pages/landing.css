@@ -238,16 +238,28 @@
 }
 
 .privacy-grid {
+  /* An inverted "callout" card: dark on the light page. In dark mode the
+     tokens flip, so it gets its own colours to stay a dark, raised card. */
+  --pv-bg: var(--ink);
+  --pv-fg: var(--canvas);
   display: grid;
   grid-template-columns: 1fr 1.2fr;
   gap: 48px;
   padding: 40px;
-  background: var(--ink);
-  color: var(--canvas);
+  background: var(--pv-bg);
+  color: var(--pv-fg);
+  border: 1px solid var(--pv-bg);
   border-radius: var(--r-lg);
 }
+@media (prefers-color-scheme: dark) {
+  .privacy-grid {
+    --pv-bg: var(--surface);
+    --pv-fg: var(--ink);
+    border-color: var(--line);
+  }
+}
 .privacy-grid .muted {
-  color: color-mix(in srgb, var(--canvas) 70%, var(--ink));
+  color: color-mix(in srgb, var(--pv-fg) 70%, var(--pv-bg));
 }
 .facts {
   list-style: none;
@@ -258,12 +270,12 @@
 }
 .facts li {
   padding-left: 18px;
-  border-left: 2px solid color-mix(in srgb, var(--canvas) 30%, var(--ink));
-  color: color-mix(in srgb, var(--canvas) 78%, var(--ink));
+  border-left: 2px solid color-mix(in srgb, var(--pv-fg) 30%, var(--pv-bg));
+  color: color-mix(in srgb, var(--pv-fg) 78%, var(--pv-bg));
   font-size: 0.97rem;
 }
 .facts b {
-  color: var(--canvas);
+  color: var(--pv-fg);
   display: block;
 }
 @media (max-width: 860px) {

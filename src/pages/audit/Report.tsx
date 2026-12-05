@@ -11,6 +11,7 @@ import { Lane, LaneLegend } from '../../components/Lane'
 import { ScreenViewer } from '../../components/ScreenViewer'
 import { FindingCard } from '../../components/report/FindingCard'
 import { ExperimentCard } from '../../components/report/ExperimentCard'
+import { FunnelOverlay } from '../../components/report/FunnelOverlay'
 import { Icon, Menu, ScoreSeg, copyText, toast, Confidence } from '../../components/ui'
 import '../../components/report/report.css'
 
@@ -48,6 +49,7 @@ export function Report({ audit }: { audit: Audit }) {
   const toc = [
     ['verdict', 'Verdict'],
     ['flow', 'Friction map'],
+    ['observed', audit.funnel ? 'Predicted vs. observed' : 'Add funnel data'],
     ...(r.priorComparison?.length ? [['diff', `Since v${parent?.version ?? audit.version - 1}`]] : []),
     ['findings', 'Findings'],
     ['experiments', 'Experiments'],
@@ -239,6 +241,11 @@ export function Report({ audit }: { audit: Audit }) {
             </div>
           </section>
 
+          <FunnelOverlay
+            audit={audit}
+            onOpenFinding={(id) => document.getElementById(`finding-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+          />
+
           {r.priorComparison && r.priorComparison.length > 0 && (
             <section id="diff" className="section">
               <div className="section-head">
@@ -303,7 +310,8 @@ export function Report({ audit }: { audit: Audit }) {
               <div className="feedback-bar no-print">
                 <span className="small">
                   You disagreed with {disagreements} finding{disagreements > 1 ? 's' : ''}. FirstRun can re-score the flow with your context.
-                  {!isMockMode() && <span style={{ opacity: 0.7 }}> Costs about the same as the first analysis.</span>}
+                  {!isMockMode() && audit.source !== 'claude-chat' && <span style={{ opacity: 0.7 }}> Costs about the same as the first analysis.</span>}
+                  {audit.source === 'claude-chat' && <span style={{ opacity: 0.7 }}> This uses your API key. Without one, tell Claude in the same chat and paste the new result into a new audit.</span>}
                 </span>
                 <button className="btn btn-sm" onClick={() => startAnalysis(audit.id, { withFeedback: true })}>
                   Re-evaluate with my feedback
@@ -433,8 +441,8 @@ export function Report({ audit }: { audit: Audit }) {
                   <dt className="muted">Target user</dt>
                   <dd style={{ margin: 0 }}>{audit.context.persona || '—'}</dd>
                   <dt className="muted">Model</dt>
-                  <dd style={{ margin: 0 }}>{modelInfo(audit.model).label}</dd>
-                  {!readOnly && (
+                  <dd style={{ margin: 0 }}>{audit.source === 'claude-chat' ? 'Claude chat (result pasted in)' : modelInfo(audit.model).label}</dd>
+                  {!readOnly && audit.source !== 'claude-chat' && (
                     <>
                       <dt className="muted">Tokens used</dt>
                       <dd style={{ margin: 0 }} className="num">

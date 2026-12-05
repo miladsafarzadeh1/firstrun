@@ -160,6 +160,23 @@ export interface Usage {
   outputTokens: number
 }
 
+/**
+ * Observed funnel numbers entered by the user (from PostHog, Mixpanel, Amplitude…).
+ * Counts only — stays in this browser like the rest of the audit.
+ */
+export interface ObservedFunnel {
+  /** stepId → users who reached that step. null/undefined = not measured. */
+  counts: Record<string, number | null>
+  /** Users who reached the activation event, after the last step. Optional. */
+  activated: number | null
+  source: string // "PostHog", free text
+  period: string // "Nov 1–30", free text
+  updatedAt: number
+}
+
+/** Where the analysis ran: through the API with the user's key, or in a Claude chat and pasted back. */
+export type AuditSource = 'api' | 'claude-chat'
+
 export interface Audit {
   id: string
   createdAt: number
@@ -167,6 +184,8 @@ export interface Audit {
   version: number
   parentId?: string
   isSample?: boolean
+  source?: AuditSource // undefined = 'api' (audits created before this field existed)
+  funnel?: ObservedFunnel
   status: AuditStatus
   error?: string
   context: AuditContext

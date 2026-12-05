@@ -5,6 +5,12 @@
 - Static web app. No server, no accounts, no database.
 - Users bring their own Anthropic API key. Calls go from the browser straight to `api.anthropic.com`.
 - Audits are stored in the user's browser (IndexedDB) and can be exported as Markdown, PDF or a JSON file.
+- **No key? Run it in Claude.** From New audit, users download their numbered screens (a zip built in the browser), copy a prompt that carries the full framework into their own Claude chat, and paste the reply back. The JSON goes through the same normalizers as API runs (`src/lib/claudeChat.ts`), so the report, version compare and funnel overlay all work.
+- **Predicted vs. observed.** On any report, users enter (or paste) how many people reached each step. FirstRun compares predicted friction with real drop-off, flags missed steps and blind spots, and re-ranks findings by real loss (`src/lib/funnel.ts`). Numbers never leave the browser.
+
+### Product events (optional)
+
+With `VITE_PLAUSIBLE_DOMAIN` set, `src/lib/track.ts` sends anonymous events with bucketed props only: `Claude handoff opened`, `Claude screens downloaded`, `Claude prompt copied`, `Claude opened`, `Claude result imported`, `Claude import failed`, `Funnel saved`, `Funnel cleared`. Add each as a custom-event goal in Plausible to see it.
 
 
 ## Security and privacy notes

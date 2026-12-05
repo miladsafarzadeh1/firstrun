@@ -9,6 +9,8 @@ import { navigate, useAudit, useSettings } from '../lib/hooks'
 import { Icon, Modal, Spinner, toast } from '../components/ui'
 import { ApiKeyForm } from '../components/ApiKeyForm'
 import { ScreenViewer } from '../components/ScreenViewer'
+import { ClaudeHandoff } from '../components/ClaudeHandoff'
+import { bucket, track } from '../lib/track'
 import './pages.css'
 
 type Pending = Omit<Screen, 'id'> & { key: string }
@@ -39,6 +41,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
   const [drag, setDrag] = useState(false)
   const [keyOpen, setKeyOpen] = useState(false)
   const [viewing, setViewing] = useState<string | null>(null)
+  const [handoffOpen, setHandoffOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -117,6 +120,17 @@ export function NewAudit({ fromId }: { fromId?: string }) {
   const est = estimateRun(screens, model)
   const canRun = screens.length >= 2 && ctx.productName.trim().length > 0 && !busy && !submitting
   const viewerScreens: Screen[] = screens.map((s, i) => ({ ...s, id: `S${i + 1}` }))
+  const canHandoff = screens.length >= 2 && !busy && !submitting
+  const openHandoff = (from: string) => {
+    if (!canHandoff) return
+    setKeyOpen(false)
+    setHandoffOpen(true)
+    track('Claude handoff opened', { from, screens: bucket(screens.length) })
+  }
+  const handoffScreens: Screen[] = screens.map(({ key: _k, ...s }, i) => {
+    void _k
+    return { ...s, id: `S${i + 1}` }
+  })
 
   async function run(keyJustAdded = false) {
     if (!canRun) return
@@ -393,6 +407,15 @@ export function NewAudit({ fromId }: { fromId?: string }) {
                 {screens.length < 2 ? 'Add at least 2 screens.' : !ctx.productName.trim() ? 'Add the product name.' : ''}
               </p>
             )}
+            {!hasKey && !mock && (
+              <div className="handoff-alt">
+                <span className="small">No API key?</span>
+                <button className="btn btn-sm" disabled={!canHandoff} onClick={() => openHandoff('sidebar')}>
+                  Run it in Claude instead
+                </button>
+                <span className="tiny muted">Use the same framework in your own Claude chat, then paste the result back for the full report.</span>
+              </div>
+            )}
           </div>
         </aside>
       </div>
@@ -412,8 +435,23 @@ export function NewAudit({ fromId }: { fromId?: string }) {
               setTimeout(() => run(true), 0)
             }}
           />
+          <p className="small muted" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
+            Don't have a key?{' '}
+            <button className="linklike" onClick={() => openHandoff('key-modal')}>
+              Run this audit in a Claude chat instead
+            </button>
+            . You paste the result back here and get the same report.
+          </p>
         </div>
       </Modal>
+
+      <ClaudeHandoff
+        open={handoffOpen}
+        onClose={() => setHandoffOpen(false)}
+        screens={handoffScreens}
+        context={ctx}
+        parent={parent || undefined}
+      />
     </div>
   )
 }

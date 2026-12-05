@@ -284,6 +284,14 @@ function buildV1(): Audit {
         'This is a heuristic audit; confirm drop-off points with your funnel data.',
       ],
     },
+    // Illustrative numbers for the fictional sample, consistent with its 18% sign-up → activation.
+    funnel: {
+      counts: { P1: null, P2: 2000, P3: 1800, P4: 1380, P5: 1320, P6: 890, P7: 690, P8: 670, P9: 480 },
+      activated: 360,
+      source: 'Sample data',
+      period: 'New sign-ups, one month (fictional)',
+      updatedAt: created,
+    },
     feedback: {},
     revisions: 0,
     model: 'claude-sonnet-5-5',

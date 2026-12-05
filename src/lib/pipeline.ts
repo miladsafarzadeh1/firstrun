@@ -6,6 +6,7 @@ import { modelInfo, isMockMode } from './settings'
 import { mockMap, mockScore, mockPlan } from './mock'
 import type {
   Audit,
+  AuditResult,
   AuditContext,
   DimensionId,
   Experiment,
@@ -106,7 +107,7 @@ function stepsText(steps: Step[]) {
 
 /* ---------------------------- stage 1: map ---------------------------- */
 
-interface RawMap {
+export interface RawMap {
   context: {
     productSummary: string
     productType: Inferred
@@ -147,6 +148,18 @@ export async function runMapping(audit: Audit, deps: RunDeps): Promise<Audit> {
     usage = res.usage
   }
 
+  return {
+    ...audit,
+    ...normalizeMap(audit, raw),
+    status: 'mapped',
+    error: undefined,
+    usage: addUsage(audit.usage, usage),
+    model: deps.model,
+  }
+}
+
+/** Validate a raw flow map (from the API or a pasted chat result) against the audit's screens. */
+export function normalizeMap(audit: Audit, raw: RawMap): Pick<Audit, 'context' | 'inferred' | 'steps'> {
   const validScreens = new Set(audit.screens.map((s) => s.id))
   const screenTypeIds = new Set(SCREEN_TYPES.map((s) => s.id))
   let valueSeen = false
@@ -180,9 +193,6 @@ export async function runMapping(audit: Audit, deps: RunDeps): Promise<Audit> {
   fill('platform', c.platform)
 
   return {
-    ...audit,
-    status: 'mapped',
-    error: undefined,
     context: ctx,
     inferred: {
       productSummary: c.productSummary,
@@ -192,14 +202,12 @@ export async function runMapping(audit: Audit, deps: RunDeps): Promise<Audit> {
       platform: normInferred(c.platform),
     },
     steps,
-    usage: addUsage(audit.usage, usage),
-    model: deps.model,
   }
 }
 
 /* ---------------------------- stage 2: score ---------------------------- */
 
-interface RawScore {
+export interface RawScore {
   headline: string
   summary: string
   strengths: string[]
@@ -253,6 +261,17 @@ export async function runScoring(audit: Audit, deps: RunDeps, prior?: Audit): Pr
     usage = res.usage
   }
 
+  return {
+    ...audit,
+    status: 'planning',
+    result: normalizeScore(audit, raw, prior),
+    usage: addUsage(audit.usage, usage),
+    model: deps.model,
+  }
+}
+
+/** Validate raw scoring output (API or pasted chat result) against the audit's steps and screens. */
+export function normalizeScore(audit: Audit, raw: RawScore, prior?: Audit): AuditResult {
   const stepIds = new Set(audit.steps.map((s) => s.id))
   const screenIds = new Set(audit.screens.map((s) => s.id))
 
@@ -277,7 +296,6 @@ export async function runScoring(audit: Audit, deps: RunDeps, prior?: Audit): Pr
       },
   )
 
-  const sevRank = { high: 0, medium: 1, low: 2 }
   const findings: Finding[] = (raw.findings || [])
     .map((f) => ({
       ...f,
@@ -291,7 +309,7 @@ export async function runScoring(audit: Audit, deps: RunDeps, prior?: Audit): Pr
       whyItMatters: str(f.whyItMatters),
       suggestion: str(f.suggestion),
     }))
-    .sort((a, b) => sevRank[a.severity] - sevRank[b.severity] || b.confidence - a.confidence)
+    .sort(compareFindings)
     .map((f, i) => ({ ...f, id: `F${i + 1}` }))
 
   const frictionMap = new Map<string, StepFriction>()
@@ -322,23 +340,39 @@ export async function runScoring(audit: Audit, deps: RunDeps, prior?: Audit): Pr
   }
 
   return {
-    ...audit,
-    status: 'planning',
-    result: {
-      headline: str(raw.headline),
-      summary: str(raw.summary),
-      strengths: (raw.strengths || []).map((s) => str(s)).filter(Boolean),
-      scores,
-      findings,
-      friction,
-      priorComparison,
-      experiments: [],
-      instrumentation: [],
-      limitations: (raw.limitations || []).map((s) => str(s)).filter(Boolean),
-    },
-    usage: addUsage(audit.usage, usage),
-    model: deps.model,
+    headline: str(raw.headline),
+    summary: str(raw.summary),
+    strengths: (raw.strengths || []).map((s) => str(s)).filter(Boolean),
+    scores,
+    findings,
+    friction,
+    priorComparison,
+    experiments: [],
+    instrumentation: [],
+    limitations: (raw.limitations || []).map((s) => str(s)).filter(Boolean),
   }
+}
+
+const SEV_RANK = { high: 0, medium: 1, low: 2 }
+function compareFindings(a: Pick<Finding, 'severity' | 'confidence'>, b: Pick<Finding, 'severity' | 'confidence'>) {
+  return SEV_RANK[a.severity] - SEV_RANK[b.severity] || b.confidence - a.confidence
+}
+
+/**
+ * normalizeScore re-orders findings by severity and confidence and renumbers them F1, F2…
+ * This returns, for each raw finding (by its original index), the ID it will end up with,
+ * so references made against the original order (e.g. experiments) can be remapped.
+ */
+export function findingIdRemap(rawFindings: { severity?: unknown; confidence?: unknown }[]): string[] {
+  const norm = rawFindings.map((f, i) => ({
+    i,
+    severity: (['high', 'medium', 'low'].includes(f.severity as string) ? f.severity : 'medium') as Finding['severity'],
+    confidence: num01(f.confidence, 0.5),
+  }))
+  const sorted = [...norm].sort(compareFindings)
+  const out: string[] = []
+  sorted.forEach((f, rank) => (out[f.i] = `F${rank + 1}`))
+  return out
 }
 
 function feedbackText(audit: Audit) {
@@ -362,7 +396,7 @@ function feedbackText(audit: Audit) {
 
 /* ---------------------------- stage 3: plan ---------------------------- */
 
-interface RawPlan {
+export interface RawPlan {
   activationDefinition: { event: string; window: string; rationale: string }
   experiments: Omit<Experiment, 'id'>[]
   instrumentation: TrackingEvent[]
@@ -406,6 +440,16 @@ export async function runPlanning(audit: Audit, deps: RunDeps): Promise<Audit> {
     usage = res.usage
   }
 
+  return {
+    ...audit,
+    status: 'complete',
+    result: { ...r, ...normalizePlan(r, raw) },
+    usage: addUsage(audit.usage, usage),
+  }
+}
+
+/** Validate raw plan output (API or pasted chat result) against the audit's findings. */
+export function normalizePlan(r: AuditResult, raw: RawPlan): Pick<AuditResult, 'experiments' | 'instrumentation' | 'activationDefinition'> {
   const findingIds = new Set(r.findings.map((f) => f.id))
   const experiments: Experiment[] = (raw.experiments || [])
     .map((e) => ({
@@ -434,15 +478,9 @@ export async function runPlanning(audit: Audit, deps: RunDeps): Promise<Audit> {
 
   const ad = raw.activationDefinition
   return {
-    ...audit,
-    status: 'complete',
-    result: {
-      ...r,
-      experiments,
-      instrumentation,
-      activationDefinition: ad ? { event: str(ad.event), window: str(ad.window), rationale: str(ad.rationale) } : undefined,
-    },
-    usage: addUsage(audit.usage, usage),
+    experiments,
+    instrumentation,
+    activationDefinition: ad ? { event: str(ad.event), window: str(ad.window), rationale: str(ad.rationale) } : undefined,
   }
 }
 

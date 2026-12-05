@@ -304,3 +304,96 @@
     opacity: 0.45;
   }
 }
+
+/* ---------------------- run it in Claude ---------------------- */
+
+.handoff-alt {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.handoff-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: hs;
+  display: grid;
+  gap: 12px;
+}
+.handoff-steps > li {
+  counter-increment: hs;
+  position: relative;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 14px 16px 14px 52px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.handoff-steps > li::before {
+  content: counter(hs);
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--ink);
+  color: var(--canvas);
+}
+.handoff-steps > li.is-done::before {
+  content: '✓';
+  background: var(--low);
+}
+.handoff-steps h4 {
+  margin-bottom: 4px;
+}
+@media (max-width: 640px) {
+  .handoff-steps > li {
+    flex-direction: column;
+  }
+}
+.prompt-preview {
+  margin-top: 8px;
+}
+.prompt-preview pre {
+  margin-top: 8px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.textarea.mono {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+.select-sm {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 0.82rem;
+  width: auto;
+}
+.linklike {
+  font: inherit;
+  color: var(--focus);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -27,10 +27,23 @@ export function Privacy() {
         from Settings, or by clearing site data in your browser.
       </p>
 
+      <h3>Running an audit in a Claude chat</h3>
+      <p>
+        If you choose "Run it in Claude instead", FirstRun creates the numbered screens and the prompt in your browser. You attach them to
+        your own Claude chat, so they are handled under your Claude account and its terms. FirstRun only sees the reply you paste back, and
+        stores it in this browser.
+      </p>
+
+      <h3>Funnel numbers</h3>
+      <p>
+        Step counts you add for the predicted vs. observed comparison are stored with the audit in this browser and included when you
+        export it. They are never sent anywhere, including to Anthropic.
+      </p>
+
       <h3>Analytics</h3>
       <p>
         {analytics
-          ? 'This deployment counts page views with Plausible, a cookie-free analytics tool. It does not record screenshots, audit content, or your API key.'
+          ? 'This deployment counts page views and a few anonymous product events (for example "prompt copied" or "funnel saved") with Plausible, a cookie-free analytics tool. Events carry no audit content, product names, numbers you enter, screenshots or API keys.'
           : 'This deployment does not use analytics.'}
       </p>
 

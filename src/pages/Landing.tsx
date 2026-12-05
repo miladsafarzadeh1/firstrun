@@ -35,7 +35,8 @@ export function Landing() {
             </a>
           </div>
           <p className="small muted" style={{ marginTop: 14 }}>
-            Free and open. Bring your own Anthropic API key; a typical audit costs about $0.15–$0.40 in API usage.
+            Free and open. Bring your own Anthropic API key (a typical audit costs about $0.15–$0.40), or{' '}
+            <a href="#/new">run it in your own Claude chat</a> with no key.
           </p>
         </div>
         <div className="hero-art">
@@ -104,9 +105,10 @@ export function Landing() {
             <p className="muted">A score out of 100, findings tied to exact screens, a friction map, experiments ranked by ICE, and a tracking plan.</p>
           </li>
           <li>
-            <h4>Push back, then re-audit</h4>
+            <h4>Check it, then re-audit</h4>
             <p className="muted">
-              Disagree with a finding and say why, and it re-evaluates. Ship your changes, upload the new version, and see what improved.
+              Disagree with a finding and it re-evaluates. Add your funnel numbers to see which predictions your users confirm. Ship changes,
+              upload the new version, see what improved.
             </p>
           </li>
         </ol>
@@ -197,6 +199,22 @@ export function Landing() {
             <p className="muted">
               FirstRun is free. You pay Anthropic directly for API usage. With Claude Sonnet 5.5, a typical audit of 10 to 25 screens costs
               about $0.15 to $0.40. Each audit shows an estimate before you run it and the actual token count after.
+            </p>
+          </details>
+          <details>
+            <summary>I don't have an API key. Can I still use it?</summary>
+            <p className="muted">
+              Yes. Upload your screens, choose "Run it in Claude instead", and FirstRun gives you the numbered screens and a prompt with the
+              full framework. Run it in your own Claude chat, paste the reply back, and you get the same report, friction map and funnel
+              overlay. Your screens go to Claude under your own account; nothing passes through FirstRun.
+            </p>
+          </details>
+          <details>
+            <summary>How do I know the findings are right?</summary>
+            <p className="muted">
+              Add how many users reached each step, from PostHog, Mixpanel, Amplitude or a spreadsheet. FirstRun compares its predicted
+              friction with your real drop-off, flags the steps it missed, and re-ranks findings by where users actually leave. The sample
+              audit shows how this looks.
             </p>
           </details>
           <details>

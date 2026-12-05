@@ -2,6 +2,7 @@ import type { Audit } from './types'
 import { DIMENSION_BY_ID, overallScore, scoreBand } from './rubric'
 import { flowStats, formatDuration, ice } from './pipeline'
 import { formatTime } from './images'
+import { analyzeFunnel, pct } from './funnel'
 
 export function toMarkdown(audit: Audit): string {
   const r = audit.result
@@ -65,6 +66,29 @@ export function toMarkdown(audit: Audit): string {
         .join('\n') +
       `\n\n★ = value moment`,
   )
+  const fa = audit.funnel ? analyzeFunnel(audit.steps, r, audit.funnel) : null
+  if (fa) {
+    const verdict = { match: 'Confirmed', missed: 'Missed', overstated: 'Overstated' }
+    out.push(
+      `## Predicted vs. observed
+` +
+        `_${[audit.funnel?.source, audit.funnel?.period].filter(Boolean).join(', ') || 'Funnel numbers entered by the team'}. ` +
+        `${pct(fa.conversion)} of ${fa.start.toLocaleString()} users reach ${fa.endLabel === 'Activated' ? 'activation' : fa.endLabel}. ` +
+        `Predicted friction matched real drop-off on ${fa.matches} of ${fa.segments.length} steps._\n\n` +
+        `| Step | Users | Drop-off | Share of loss | Predicted | Observed | Verdict | Findings |\n|---|---|---|---|---|---|---|---|\n` +
+        fa.segments
+          .map(
+            (s) =>
+              `| ${s.label} | ${s.from.toLocaleString()} → ${s.to.toLocaleString()} | ${pct(s.dropRate)} | ${pct(s.share)} | ${s.predicted} | ${s.observed} | ${verdict[s.verdict]} | ${s.findingIds.join(', ') || '—'} |`,
+          )
+          .join('\n') +
+        (fa.blindSpots.length
+          ? `\n\n**Not explained by any finding:** ` + fa.blindSpots.map((s) => `${s.label} (${pct(s.share)} of loss)`).join('; ') + '.'
+          : '') +
+        `\n\n**Findings by real drop-off:** ` +
+        fa.ranked.map((x) => `${x.findingId} ${x.measured ? pct(x.share) : 'not measured'}`).join(' · '),
+    )
+  }
   if (r.activationDefinition) {
     out.push(
       `## Suggested activation definition\n**${r.activationDefinition.event}** — ${r.activationDefinition.window}.\n\n${r.activationDefinition.rationale}`,

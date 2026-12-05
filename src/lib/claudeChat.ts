@@ -10,6 +10,7 @@
  */
 import type { Audit, AuditContext, Inferred, Screen } from './types'
 import { DIMENSIONS, SCREEN_TYPES } from './rubric'
+import { formatTime } from './images'
 import { contextText, findingIdRemap, normalizeMap, normalizePlan, normalizeScore, type RawMap, type RawPlan, type RawScore } from './pipeline'
 import { newId } from './storage'
 import { dataUrlToBytes, extOf, makeZip } from './zip'
@@ -92,8 +93,22 @@ const SCHEMA = `{
   }
 }`
 
-export function buildClaudePrompt(opts: { screenCount: number; context: AuditContext; prior?: Audit }): string {
+export function buildClaudePrompt(opts: {
+  screenCount: number
+  context: AuditContext
+  prior?: Audit
+  /** Screens taken from a recording carry a timestamp; listed so Claude can line them up with the video. */
+  screens?: Pick<Screen, 'timestamp'>[]
+  recordingCount?: number
+}): string {
   const n = opts.screenCount
+  const rec = opts.recordingCount || 0
+  const stamps = (opts.screens || [])
+    .map((s, i) => (s.timestamp !== undefined ? `S${i + 1} at ${formatTime(s.timestamp)}` : ''))
+    .filter(Boolean)
+  const recordingBlock = rec
+    ? `\nRECORDING. ${rec > 1 ? `${rec} screen recordings of this flow are` : 'A screen recording of this flow is'} in the same zip (${rec > 1 ? 'recording-1, recording-2…' : 'recording'}). If I attached ${rec > 1 ? 'them' : 'it'} and you can read video, use ${rec > 1 ? 'them' : 'it'} only to understand what happens between screens (transitions, loading, errors). Base every finding on the screenshots and cite only S IDs. If you can't read the video, ignore it.${stamps.length ? `\nScreens taken from the recording, with their time in it: ${stamps.join(', ')}.` : ''}\n`
+    : ''
   const prior = opts.prior?.result
   const priorBlock = prior
     ? `\nPREVIOUS VERSION. I audited an earlier version of this flow. For each previous finding below, add an entry to "priorComparison" with { "priorId", "status": "resolved | improved | persists | regressed", "note" }:\n` +
@@ -106,7 +121,7 @@ export function buildClaudePrompt(opts: { screenCount: number; context: AuditCon
 I have attached ${n} screenshots of an onboarding flow, in the order a new user sees them. The first attachment is S1, the second S2, and so on up to S${n} (the file names start with S1, S2… too). If you received fewer than ${n} images, stop and tell me before doing anything else.
 
 ${contextText(opts.context, 'PRODUCT CONTEXT (from me; may be partial)')}
-${priorBlock}
+${recordingBlock}${priorBlock}
 Work in three stages, in order.
 
 STAGE 1 — MAP THE FLOW (do not judge yet)
@@ -149,13 +164,28 @@ ${SCHEMA}`
 /* Screens bundle                                                      */
 /* ------------------------------------------------------------------ */
 
-export function screensZip(screens: Pick<Screen, 'dataUrl'>[]): Blob {
+/** File name for a recording inside the zip: keeps its extension, sorts after the screens. */
+export function recordingName(file: Pick<File, 'name'>, index: number, count: number): string {
+  const m = /\.([a-z0-9]{2,5})$/i.exec(file.name)
+  const ext = (m?.[1] || 'mp4').toLowerCase()
+  return count > 1 ? `recording-${index + 1}.${ext}` : `recording.${ext}`
+}
+
+export function screensZip(
+  screens: Pick<Screen, 'dataUrl'>[],
+  recordings: File[] = [],
+  onProgress?: (fraction: number) => void,
+): Promise<Blob> {
   const pad = String(screens.length).length
   return makeZip(
-    screens.map((s, i) => ({
-      name: `S${String(i + 1).padStart(pad, '0')}.${extOf(s.dataUrl)}`,
-      data: dataUrlToBytes(s.dataUrl),
-    })),
+    [
+      ...screens.map((s, i) => ({
+        name: `S${String(i + 1).padStart(pad, '0')}.${extOf(s.dataUrl)}`,
+        data: dataUrlToBytes(s.dataUrl),
+      })),
+      ...recordings.map((f, i) => ({ name: recordingName(f, i, recordings.length), data: f as Blob })),
+    ],
+    onProgress,
   )
 }
 

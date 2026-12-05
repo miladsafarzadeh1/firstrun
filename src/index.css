@@ -925,9 +925,34 @@ button.tag:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 6px 6px 10px;
+  gap: 4px;
+  padding: 5px 4px 5px 10px;
   border-top: 1px solid var(--line);
   font-size: 0.8rem;
+}
+/* Label shrinks (timestamp truncates) so the three actions always stay on one line. */
+.screen-tile .tile-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.screen-tile .tile-label .faint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.screen-tile .tile-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: 0;
+}
+.screen-tile .tile-actions .btn-icon {
+  width: 28px;
+  min-height: 28px;
 }
 .dropzone {
   border: 1.5px dashed var(--line-strong);

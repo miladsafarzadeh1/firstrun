@@ -13,22 +13,27 @@ interface Props {
   screens: Screen[]
   context: AuditContext
   parent?: Audit
+  /** Original recordings the screens were extracted from. Added to the zip as-is. */
+  recordings?: File[]
 }
 
 /**
  * "No key? Run it in Claude." Three steps: download numbered screens, copy the prompt
  * into a Claude chat, paste the reply back. Nothing passes through a FirstRun server.
  */
-export function ClaudeHandoff({ open, onClose, screens, context, parent }: Props) {
+export function ClaudeHandoff({ open, onClose, screens, context, parent, recordings = [] }: Props) {
   const [reply, setReply] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<{ audit: Audit; warnings: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState({ zip: false, prompt: false })
+  const [zipping, setZipping] = useState<number | null>(null)
+  const rec = recordings.length
+  const recBytes = recordings.reduce((a, f) => a + f.size, 0)
 
   const prompt = useMemo(
-    () => (open ? buildClaudePrompt({ screenCount: screens.length, context, prior: parent }) : ''),
-    [open, screens.length, context, parent],
+    () => (open ? buildClaudePrompt({ screenCount: screens.length, context, prior: parent, screens, recordingCount: rec }) : ''),
+    [open, screens, context, parent, rec],
   )
   const n = screens.length
 
@@ -39,8 +44,17 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent }: Props
     onClose()
   }
 
-  function downloadZip() {
-    const blob = screensZip(screens)
+  async function downloadZip() {
+    setZipping(0)
+    let blob: Blob
+    try {
+      blob = await screensZip(screens, recordings, (f) => setZipping(f))
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not build the zip')
+      return
+    } finally {
+      setZipping(null)
+    }
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -48,9 +62,10 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent }: Props
     document.body.appendChild(a)
     a.click()
     a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 2000)
+    // Large recordings take a moment to hand over to the download; keep the URL alive.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
     setDone((d) => ({ ...d, zip: true }))
-    track('Claude screens downloaded', { screens: bucket(n) })
+    track('Claude screens downloaded', { screens: bucket(n), withRecording: rec > 0 })
   }
 
   async function finish(audit: Audit) {
@@ -92,14 +107,23 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent }: Props
         <ol className="handoff-steps">
           <li className={done.zip ? 'is-done' : ''}>
             <div>
-              <h4>Download your {n} screens, numbered</h4>
+              <h4>
+                Download your {n} screens{rec ? (rec > 1 ? ` and ${rec} recordings` : ' and the recording') : ''}, numbered
+              </h4>
               <p className="small muted">
-                Unzip and attach them to a new chat in order, S1 to S{n}. If Claude won't take them all in one message, send them across two
-                messages before the prompt.
+                Unzip and attach the screens to a new chat in order, S1 to S{n}. If Claude won't take them all in one message, send them
+                across two messages before the prompt.
+                {rec > 0 && (
+                  <>
+                    {' '}
+                    The recording{rec > 1 ? 's are' : ' is'} in the zip too ({formatBytes(recBytes)}). Attach {rec > 1 ? 'them' : 'it'} as
+                    well if your chat accepts video; the screens alone are enough for the audit.
+                  </>
+                )}
               </p>
             </div>
-            <button className="btn btn-sm" onClick={downloadZip} disabled={!n}>
-              Download screens (.zip)
+            <button className="btn btn-sm" onClick={downloadZip} disabled={!n || zipping !== null}>
+              {zipping !== null ? `Preparing zip… ${Math.round(zipping * 100)}%` : 'Download (.zip)'}
             </button>
           </li>
 
@@ -179,4 +203,10 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent }: Props
       </div>
     </Modal>
   )
+}
+
+function formatBytes(b: number) {
+  if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))} KB`
+  if (b < 1024 * 1024 * 1024) return `${Math.round(b / (1024 * 1024))} MB`
+  return `${(b / (1024 * 1024 * 1024)).toFixed(1)} GB`
 }

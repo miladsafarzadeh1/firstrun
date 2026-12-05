@@ -1,5 +1,5 @@
 /**
- * A tiny store-only (uncompressed) ZIP writer. JPEG/PNG are already compressed,
+ * A tiny store-only (uncompressed) ZIP writer. JPEG/PNG and video are already compressed,
  * so storing is fine and keeps this dependency-free. Runs entirely in the browser.
  */
 
@@ -13,22 +13,44 @@ const CRC_TABLE = (() => {
   return t
 })()
 
-function crc32(bytes: Uint8Array): number {
-  let c = 0xffffffff
+function crc32(bytes: Uint8Array, prev = 0): number {
+  let c = (prev ^ 0xffffffff) >>> 0
   for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8)
   return (c ^ 0xffffffff) >>> 0
 }
 
-export interface ZipEntry {
-  name: string
-  data: Uint8Array
+const CHUNK = 8 * 1024 * 1024
+
+/** CRC-32 of a Blob/File, read in chunks so large recordings never sit in memory whole. */
+async function crc32Blob(blob: Blob, onProgress?: (done: number) => void): Promise<number> {
+  let crc = 0
+  for (let off = 0; off < blob.size; off += CHUNK) {
+    const buf = new Uint8Array(await blob.slice(off, off + CHUNK).arrayBuffer())
+    crc = crc32(buf, crc)
+    onProgress?.(Math.min(blob.size, off + CHUNK))
+  }
+  return crc
 }
 
-export function makeZip(entries: ZipEntry[]): Blob {
+export interface ZipEntry {
+  name: string
+  /** Bytes, or a Blob/File (e.g. a recording), which is referenced rather than copied. */
+  data: Uint8Array | Blob
+}
+
+const MAX_ZIP32 = 0xffffffff
+
+/**
+ * Build a store-only ZIP as a Blob. Blob entries (like a video File) are passed through
+ * by reference, so the browser streams them on download instead of copying them.
+ */
+export async function makeZip(entries: ZipEntry[], onProgress?: (fraction: number) => void): Promise<Blob> {
   const enc = new TextEncoder()
-  const parts: Uint8Array[] = []
+  const parts: BlobPart[] = []
   const central: Uint8Array[] = []
   let offset = 0
+  const totalBytes = entries.reduce((a, e) => a + (e.data instanceof Blob ? e.data.size : e.data.length), 0) || 1
+  let doneBytes = 0
 
   // DOS time/date for "now"
   const d = new Date()
@@ -37,8 +59,15 @@ export function makeZip(entries: ZipEntry[]): Blob {
 
   for (const e of entries) {
     const name = enc.encode(e.name)
-    const crc = crc32(e.data)
-    const size = e.data.length
+    const size = e.data instanceof Blob ? e.data.size : e.data.length
+    if (offset + size > MAX_ZIP32) throw new Error('These files are too large to zip together (over 4 GB).')
+    const before = doneBytes
+    const crc =
+      e.data instanceof Blob
+        ? await crc32Blob(e.data, (n) => onProgress?.((before + n) / totalBytes))
+        : crc32(e.data)
+    doneBytes += size
+    onProgress?.(doneBytes / totalBytes)
 
     const local = new DataView(new ArrayBuffer(30))
     local.setUint32(0, 0x04034b50, true)
@@ -52,7 +81,7 @@ export function makeZip(entries: ZipEntry[]): Blob {
     local.setUint32(22, size, true)
     local.setUint16(26, name.length, true)
     local.setUint16(28, 0, true)
-    parts.push(new Uint8Array(local.buffer), name, e.data)
+    parts.push(new Uint8Array(local.buffer), name as BlobPart, e.data as BlobPart)
 
     const cen = new DataView(new ArrayBuffer(46))
     cen.setUint32(0, 0x02014b50, true)
@@ -78,6 +107,7 @@ export function makeZip(entries: ZipEntry[]): Blob {
   }
 
   const cenSize = central.reduce((a, p) => a + p.length, 0)
+  if (offset + cenSize > MAX_ZIP32) throw new Error('These files are too large to zip together (over 4 GB).')
   const end = new DataView(new ArrayBuffer(22))
   end.setUint32(0, 0x06054b50, true)
   end.setUint16(8, entries.length, true)
@@ -85,7 +115,7 @@ export function makeZip(entries: ZipEntry[]): Blob {
   end.setUint32(12, cenSize, true)
   end.setUint32(16, offset, true)
 
-  return new Blob([...parts, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type: 'application/zip' })
+  return new Blob([...parts, ...(central as BlobPart[]), new Uint8Array(end.buffer)], { type: 'application/zip' })
 }
 
 export function dataUrlToBytes(dataUrl: string): Uint8Array {

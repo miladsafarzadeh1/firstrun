@@ -42,6 +42,8 @@ export function NewAudit({ fromId }: { fromId?: string }) {
   const [keyOpen, setKeyOpen] = useState(false)
   const [viewing, setViewing] = useState<string | null>(null)
   const [handoffOpen, setHandoffOpen] = useState(false)
+  // Original recordings, kept only in memory so the Claude handoff zip can include them.
+  const [recordings, setRecordings] = useState<File[]>([])
   const [submitting, setSubmitting] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -76,6 +78,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
             onProgress: (p, kept) => setBusy({ label: `Finding distinct screens in ${v.name} (${kept} found)`, progress: p, cancellable: true }),
           })
           frames.forEach((p) => out.push({ ...p, key: nextKey() }))
+          if (frames.length) setRecordings((r) => (r.some((f) => f.name === v.name && f.size === v.size) ? r : [...r, v]))
           toast(`${frames.length} screens extracted from the recording`)
         }
       } catch (e) {
@@ -265,7 +268,13 @@ export function NewAudit({ fromId }: { fromId?: string }) {
                   <p className="small muted">
                     {screens.length} screens, in the order the user sees them. Images are sorted by file name; use the arrows to fix the order.
                   </p>
-                  <button className="btn btn-sm btn-ghost" onClick={() => setScreens([])}>
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => {
+                      setScreens([])
+                      setRecordings([])
+                    }}
+                  >
                     Remove all
                   </button>
                 </div>
@@ -281,11 +290,11 @@ export function NewAudit({ fromId }: { fromId?: string }) {
                         <img src={s.dataUrl} alt="" />
                       </button>
                       <div className="bar">
-                        <span className="row" style={{ gap: 6 }}>
+                        <span className="tile-label">
                           <b>S{i + 1}</b>
                           {s.timestamp !== undefined && <span className="faint">{formatTime(s.timestamp)}</span>}
                         </span>
-                        <span className="row" style={{ gap: 2 }}>
+                        <span className="tile-actions">
                           <button className="btn btn-icon btn-ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move earlier">
                             <span style={{ transform: 'rotate(-90deg)', display: 'inline-flex' }}>
                               <Icon name="up" />
@@ -451,6 +460,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
         screens={handoffScreens}
         context={ctx}
         parent={parent || undefined}
+        recordings={screens.some((x) => x.timestamp !== undefined) ? recordings : []}
       />
     </div>
   )

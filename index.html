@@ -7,6 +7,27 @@
     <meta name="description" content="Upload screenshots or a recording of your onboarding. FirstRun maps every step, scores it on 10 activation dimensions with evidence, and gives you a ranked experiment plan." />
     <meta name="theme-color" content="#15171c" />
     <script>
+      // GitHub Pages lets browsers cache this page for up to 10 minutes, but every deploy deletes the
+      // previous build's files. A stale page then points at assets that 404 and renders blank.
+      // If an asset fails, reload once with a fresh URL so the browser fetches the new page.
+      window.addEventListener(
+        'error',
+        function (e) {
+          var t = e.target
+          if (!t || (t.tagName !== 'SCRIPT' && t.tagName !== 'LINK')) return
+          if ((t.src || t.href || '').indexOf('/assets/') === -1) return
+          try {
+            if (sessionStorage.getItem('firstrun-asset-reload')) return
+            sessionStorage.setItem('firstrun-asset-reload', '1')
+          } catch (_) {}
+          var u = new URL(location.href)
+          u.searchParams.set('r', Date.now().toString(36))
+          location.replace(u.toString())
+        },
+        true,
+      )
+    </script>
+    <script>
       // Set the theme before first paint so there is no flash. Keep in sync with src/lib/theme.ts.
       try {
         var t = localStorage.getItem('firstrun-theme')
@@ -40,7 +61,18 @@
     <link rel="alternate" type="text/plain" title="llms.txt" href="./llms.txt" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Replaced by the app. Only becomes visible if the app has not started after a few seconds. -->
+      <div class="boot-fallback">
+        <p>FirstRun didn't load. This usually happens right after an update.</p>
+        <p><a href="./" onclick="location.replace(location.pathname + '?r=' + Date.now().toString(36) + location.hash); return false">Reload FirstRun</a></p>
+      </div>
+    </div>
+    <style>
+      .boot-fallback { opacity: 0; animation: boot-show 0.2s ease-out 4s forwards; max-width: 420px; margin: 18vh auto 0; padding: 0 24px; font: 16px/1.5 system-ui, sans-serif; color: #5d6370; text-align: center; }
+      .boot-fallback a { color: #15171c; font-weight: 600; }
+      @keyframes boot-show { to { opacity: 1; } }
+    </style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

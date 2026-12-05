@@ -9,6 +9,7 @@ export function ApiKeyForm({ onSaved, compact }: { onSaved?: () => void; compact
   const [remember, setRemember] = useState(existing ? getRememberKey() : true)
   const [state, setState] = useState<'idle' | 'testing' | 'ok' | 'error'>('idle')
   const [msg, setMsg] = useState('')
+  const [credit, setCredit] = useState(false)
 
   async function save() {
     const k = key.trim()
@@ -30,6 +31,7 @@ export function ApiKeyForm({ onSaved, compact }: { onSaved?: () => void; compact
     } else {
       setState('error')
       setMsg(res.message)
+      setCredit(res.kind === 'credit')
     }
   }
 
@@ -71,13 +73,14 @@ export function ApiKeyForm({ onSaved, compact }: { onSaved?: () => void; compact
             onChange={(e) => {
               setKey(e.target.value)
               setState('idle')
+              setCredit(false)
             }}
           />
           {!compact && (
             <span className="hint">
               Create one at{' '}
-              <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
-                console.anthropic.com
+              <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">
+                platform.claude.com
               </a>
               . We check it with a tiny test call, then store it only in this browser.
             </span>
@@ -92,7 +95,31 @@ export function ApiKeyForm({ onSaved, compact }: { onSaved?: () => void; compact
             </span>
           </span>
         </label>
-        {state === 'error' && <div className="callout callout-error small">{msg}</div>}
+        {state === 'error' &&
+          (credit ? (
+            <div className="callout callout-error small stack" style={{ ['--gap' as string]: '8px' }}>
+              <b>Anthropic says this key's organization has no API credits.</b>
+              <ol style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
+                <li>
+                  Check the balance is in the{' '}
+                  <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noreferrer">
+                    Claude Console billing page
+                  </a>
+                  . A Claude Pro or Max plan, or usage credits in the Claude app, don't pay for the API.
+                </li>
+                <li>
+                  Create the key in the <b>same Console organization</b> that has the credits. If you have more than one, switch organizations
+                  first, then make a new key.
+                </li>
+                <li>If you just bought credits, wait a few minutes and try again. If the balance shows and this keeps failing, contact Anthropic support.</li>
+              </ol>
+              <span>
+                No luck yet? You can <a href="#/new">run the audit in your own Claude chat</a> without a key.
+              </span>
+            </div>
+          ) : (
+            <div className="callout callout-error small">{msg}</div>
+          ))}
         <div className="row">
           <button className="btn btn-primary" type="submit" disabled={!key.trim() || state === 'testing'}>
             {state === 'testing' ? (

@@ -18,7 +18,7 @@ export interface ToolDef {
 
 export class ApiError extends Error {
   status: number
-  kind: 'auth' | 'rate_limit' | 'overloaded' | 'bad_request' | 'network' | 'truncated' | 'format' | 'aborted' | 'other'
+  kind: 'auth' | 'billing' | 'rate_limit' | 'overloaded' | 'bad_request' | 'network' | 'truncated' | 'format' | 'aborted' | 'other'
   constructor(message: string, status: number, kind: ApiError['kind']) {
     super(message)
     this.status = status
@@ -120,6 +120,9 @@ export async function callTool<T>(opts: CallOptions): Promise<{ input: T; usage:
     if (res.status === 529) {
       throw new ApiError('Claude is overloaded right now. Try again in a few minutes.', 529, 'overloaded')
     }
+    if (isCreditError(res.status, errText)) {
+      throw new ApiError(CREDIT_HELP, 400, 'billing')
+    }
     if (res.status === 400 || res.status === 404 || res.status === 413) {
       throw new ApiError(`Request rejected: ${errText || res.statusText}`, res.status, 'bad_request')
     }
@@ -128,7 +131,10 @@ export async function callTool<T>(opts: CallOptions): Promise<{ input: T; usage:
 }
 
 /** Cheap call to verify a key + model pair. */
-export async function testKey(apiKey: string, model: string): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function testKey(
+  apiKey: string,
+  model: string,
+): Promise<{ ok: true } | { ok: false; message: string; kind?: 'credit' }> {
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
@@ -147,12 +153,24 @@ export async function testKey(apiKey: string, model: string): Promise<{ ok: true
     if (res.ok) return { ok: true }
     const msg = await safeErrorMessage(res)
     if (res.status === 401) return { ok: false, message: 'Key rejected. Double-check that you copied the whole key.' }
+    if (isCreditError(res.status, msg)) return { ok: false, message: CREDIT_HELP, kind: 'credit' }
     if (res.status === 404) return { ok: false, message: `Model not found: ${model}. ${msg}` }
     return { ok: false, message: `Error ${res.status}: ${msg}` }
   } catch {
     return { ok: false, message: 'Could not reach the Claude API. Check your connection.' }
   }
 }
+
+/** Anthropic returns 400 (not 402) when the key's Console organization has no prepaid API credits. */
+export function isCreditError(status: number, message: string) {
+  return status === 400 && /credit balance is too low/i.test(message)
+}
+
+export const CREDIT_HELP =
+  "Anthropic says the Console organization this key belongs to has no API credits. Check three things: " +
+  "1) The balance is in the Claude Console (platform.claude.com → Settings → Billing). A Claude Pro or Max plan, or usage credits in the Claude app, don't pay for the API. " +
+  "2) The key was created in the same Console organization as the credits. If you have more than one organization, switch to the one with the balance and create the key there. " +
+  "3) If you just bought credits, wait a few minutes and try again. If the Console shows a balance and this keeps happening, contact Anthropic support; it's on their side."
 
 async function safeErrorMessage(res: Response): Promise<string> {
   try {

@@ -93,16 +93,16 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
   }
 
   return (
-    <Modal open={open} onClose={close} label="Run this audit in Claude" wide>
-      <div className="stack handoff" style={{ ['--gap' as string]: '20px' }}>
-        <div>
+    <Modal open={open} onClose={close} label="Run this audit in Claude" className="modal-roomy">
+      <div className="handoff">
+        <header className="modal-head">
           <h3>Run this audit in Claude</h3>
-          <p className="small muted" style={{ marginTop: 6 }}>
+          <p className="muted">
             No API key needed. You run the FirstRun framework in your own Claude chat, then paste the result back here to get the full
             report: friction map, experiments, version compare and funnel overlay. Your screens go to Claude under your own account, the
             same as any chat. Nothing passes through FirstRun.
           </p>
-        </div>
+        </header>
 
         <ol className="handoff-steps">
           <li className={done.zip ? 'is-done' : ''}>
@@ -159,7 +159,7 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
               <p className="small muted">The whole reply is fine. FirstRun reads the JSON block at the end.</p>
               <textarea
                 className="textarea mono"
-                style={{ marginTop: 10, minHeight: 140 }}
+                style={{ marginTop: 12, minHeight: 150 }}
                 value={reply}
                 onChange={(e) => {
                   setReply(e.target.value)
@@ -173,10 +173,10 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
           </li>
         </ol>
 
-        {error && <div className="callout callout-error small">{error}</div>}
+        {error && <div className="callout callout-error small handoff-msg">{error}</div>}
 
         {pending ? (
-          <div className="callout callout-warn small stack" style={{ ['--gap' as string]: '10px' }}>
+          <div className="callout callout-warn small stack handoff-msg" style={{ ['--gap' as string]: '10px' }}>
             <b>FirstRun read the result, with {pending.warnings.length === 1 ? 'one thing' : 'a few things'} to check:</b>
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               {pending.warnings.map((w, i) => (
@@ -193,8 +193,8 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
             </div>
           </div>
         ) : (
-          <div className="spread">
-            <span className="tiny muted">The report is saved in this browser, like every FirstRun audit.</span>
+          <div className="spread modal-foot">
+            <span className="small muted">The report is saved in this browser, like every FirstRun audit.</span>
             <button className="btn btn-primary" disabled={!reply.trim() || busy} onClick={importReply}>
               Build my report
             </button>

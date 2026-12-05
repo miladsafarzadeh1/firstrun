@@ -50,12 +50,14 @@ export function Modal({
   children,
   wide,
   label,
+  className,
 }: {
   open: boolean
   onClose: () => void
   children: ReactNode
   wide?: boolean
   label: string
+  className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -76,7 +78,7 @@ export function Modal({
   if (!open) return null
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}>
+      <div className={`modal ${wide ? 'modal-wide' : ''} ${className || ''}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}>
         {children}
       </div>
     </div>,

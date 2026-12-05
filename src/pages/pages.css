@@ -315,22 +315,50 @@
   gap: 8px;
   justify-items: start;
 }
+
+/* Roomier dialog for multi-step flows (Claude handoff, funnel editor). */
+.modal.modal-roomy {
+  width: min(820px, 100%);
+  padding: 32px 36px 28px;
+}
+@media (max-width: 640px) {
+  .modal.modal-roomy {
+    padding: 22px 18px 18px;
+  }
+}
+.modal-head h3 {
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+.modal-head p {
+  margin-top: 10px;
+  max-width: 64ch;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+.modal-foot {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  gap: 16px;
+}
+
 .handoff-steps {
-  margin: 0;
+  margin: 28px 0 0;
   padding: 0;
   list-style: none;
   counter-reset: hs;
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 .handoff-steps > li {
   counter-increment: hs;
   position: relative;
   display: flex;
-  gap: 16px;
+  gap: 20px;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 14px 16px 14px 52px;
+  padding: 20px 22px 20px 62px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
@@ -338,14 +366,14 @@
 .handoff-steps > li::before {
   content: counter(hs);
   position: absolute;
-  left: 16px;
-  top: 14px;
-  width: 22px;
-  height: 22px;
+  left: 22px;
+  top: 19px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   background: var(--ink);
   color: var(--canvas);
@@ -355,15 +383,33 @@
   background: var(--low);
 }
 .handoff-steps h4 {
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+.handoff-steps p {
+  line-height: 1.55;
+  max-width: 60ch;
+}
+.handoff-steps > li > .btn,
+.handoff-steps > li > .row {
+  flex-shrink: 0;
+}
+.handoff-msg {
+  margin-top: 20px;
 }
 @media (max-width: 640px) {
   .handoff-steps > li {
     flex-direction: column;
+    gap: 14px;
+    padding: 18px 16px 18px 54px;
+  }
+  .handoff-steps > li::before {
+    left: 16px;
+    top: 17px;
   }
 }
 .prompt-preview {
-  margin-top: 8px;
+  margin-top: 12px;
 }
 .prompt-preview pre {
   margin-top: 8px;

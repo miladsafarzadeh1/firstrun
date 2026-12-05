@@ -268,7 +268,7 @@ function FunnelEditor({ audit, open, onClose }: { audit: Audit; open: boolean; o
         onClose()
       }}
       label="Funnel numbers"
-      wide
+      className="modal-roomy"
     >
       <div className="stack" style={{ ['--gap' as string]: '18px' }}>
         <div>

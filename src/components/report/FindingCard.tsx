@@ -10,16 +10,18 @@ interface Props {
   feedback?: FindingFeedback
   onFeedback?: (fb: FindingFeedback | null) => void
   onOpenScreen?: (screenId: string) => void
+  /** Leave off the anchor id (used for print-only copies, so ids stay unique). */
+  noAnchor?: boolean
 }
 
 const SEV_LABEL = { high: 'High severity', medium: 'Medium severity', low: 'Low severity' }
 
-export function FindingCard({ finding: f, readOnly, feedback, onFeedback, onOpenScreen }: Props) {
+export function FindingCard({ finding: f, readOnly, feedback, onFeedback, onOpenScreen, noAnchor }: Props) {
   const [editing, setEditing] = useState(false)
   const [reason, setReason] = useState(feedback?.reason || '')
 
   return (
-    <article className={`finding sev-${f.severity}`} id={`finding-${f.id}`}>
+    <article className={`finding sev-${f.severity}`} id={noAnchor ? undefined : `finding-${f.id}`}>
       <header className="finding-head">
         <span className={`tag tag-${f.severity}`}>{SEV_LABEL[f.severity]}</span>
         <span className="small muted">{DIMENSION_BY_ID[f.dimension].name}</span>

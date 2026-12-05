@@ -1,0 +1,41 @@
+# FirstRun
+
+> FirstRun is a free, open web app that audits a product's onboarding for activation. You upload screenshots or a screen recording of a sign-up flow; FirstRun maps every step, scores the flow 0–100 against a ten-dimension activation framework with evidence tied to exact screens, and returns ranked experiments (ICE) with a tracking plan. It runs entirely in the browser with the user's own Anthropic API key, or the framework can be run in a regular Claude chat with no key. There is no FirstRun server and no account.
+
+Made by Milad Safarzadeh (https://milaad.net), a senior product designer who worked on onboarding, activation and retention at Toggl Track.
+
+## What it produces
+
+- A flow map the user reviews and corrects before any scoring ("check the map before FirstRun judges it")
+- A score out of 100: ten dimensions, each scored 0–3 against written anchors
+- Findings that cite step and screen IDs, with severity, confidence and a shippable suggestion
+- A friction map from sign-up to first value, with steps, estimated time, fields and decisions before value
+- Experiments with hypothesis, change, primary metric, guardrail and ICE score, plus an analytics tracking plan
+- Version comparison: what was resolved, improved, persists or regressed since the last audit
+- Predicted vs. observed: users paste real step counts from their analytics, and FirstRun compares its predicted friction with real drop-off, flags steps it missed, and re-ranks findings by real loss
+
+## The FirstRun Activation Framework
+
+1. Value clarity: does the user know what they will get before they are asked for effort?
+2. Time-to-value: how many steps and seconds until the first meaningful outcome?
+3. Setup vs. doing: how much configuration happens before any real use?
+4. Decision load: how many choices per screen, and are they needed now?
+5. Empty states: does the first screen show what "good" looks like?
+6. Personalization payoff: do onboarding questions visibly change the experience?
+7. Permission timing: are permission and data asks made at the moment of need, with a reason?
+8. Momentum: are there progress cues, small wins and forward motion?
+9. Recovery: what happens on skip, error, back-navigation or "I am stuck"?
+10. Day-2 hook: what brings the user back tomorrow?
+
+## Privacy
+
+- Screens go from the browser straight to Anthropic's API with the user's key, or into the user's own Claude chat. Nothing passes through FirstRun.
+- Audits are stored in the browser (IndexedDB) and can be exported as Markdown, PDF or JSON.
+- Funnel numbers never leave the browser.
+
+## Links
+
+- App: ./
+- Sample audit (fictional product, Taskloom): ./#/audit/sample-taskloom-v1
+- Privacy: ./#/privacy
+- Source: https://github.com/miladsafarzadeh1/firstrun

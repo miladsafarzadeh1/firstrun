@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Audit, AuditContext, Screen } from '../lib/types'
-import { imageFileToScreens, videoFileToScreens, MAX_SCREENS, formatTime } from '../lib/images'
+import { imageFileToScreens, videoFileToScreens, dataUrlToScreen, MAX_SCREENS, formatTime } from '../lib/images'
+import { getSample, SAMPLE_V1_ID } from '../lib/sample'
 import { estimateRun } from '../lib/pipeline'
 import { getModel, isMockMode, modelInfo } from '../lib/settings'
 import { newId, saveAudit } from '../lib/storage'
@@ -44,6 +45,8 @@ export function NewAudit({ fromId }: { fromId?: string }) {
   const [handoffOpen, setHandoffOpen] = useState(false)
   // Original recordings, kept only in memory so the Claude handoff zip can include them.
   const [recordings, setRecordings] = useState<File[]>([])
+  const [usingSample, setUsingSample] = useState(false)
+  const sampleRef = useRef(false) // read inside addFiles, which is memoized
   const [submitting, setSubmitting] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -62,6 +65,13 @@ export function NewAudit({ fromId }: { fromId?: string }) {
       const other = files.length - images.length - videos.length
       if (other > 0) toast(`${other} file${other > 1 ? 's' : ''} skipped — use images or a video`)
       const out: Pending[] = []
+      // Real screens replace the sample ones instead of mixing with them.
+      const replaceSample = sampleRef.current && images.length + videos.length > 0
+      if (replaceSample) {
+        sampleRef.current = false
+        setUsingSample(false)
+        setCtx((c) => (c.productName === 'Taskloom (sample)' ? { ...c, productName: '', notes: '' } : c))
+      }
       try {
         for (let i = 0; i < images.length; i++) {
           setBusy({ label: `Preparing images (${i + 1} of ${images.length})`, progress: i / images.length })
@@ -88,7 +98,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
         abortRef.current = null
       }
       setScreens((prev) => {
-        const merged = [...prev, ...out]
+        const merged = [...(replaceSample ? [] : prev), ...out]
         if (merged.length > MAX_SCREENS) toast(`Kept the first ${MAX_SCREENS} screens. Remove some to add more.`)
         return merged.slice(0, MAX_SCREENS)
       })
@@ -110,6 +120,35 @@ export function NewAudit({ fromId }: { fromId?: string }) {
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
   }, [addFiles])
+
+  /** Load the Taskloom sample screens so people can try the real flow before capturing their own. */
+  async function loadSampleScreens() {
+    const sample = getSample(SAMPLE_V1_ID)
+    if (!sample) return
+    setBusy({ label: 'Loading the sample screens', progress: 0 })
+    try {
+      const out: Pending[] = []
+      for (let i = 0; i < sample.screens.length; i++) {
+        const sc = sample.screens[i]
+        setBusy({ label: `Loading the sample screens (${i + 1} of ${sample.screens.length})`, progress: i / sample.screens.length })
+        out.push({ ...(await dataUrlToScreen(sc.dataUrl, `taskloom-${sc.id}.jpg`, sc)), key: nextKey() })
+      }
+      setScreens(out)
+      setRecordings([])
+      setUsingSample(true)
+      sampleRef.current = true
+      setCtx((c) => ({
+        ...c,
+        productName: c.productName || 'Taskloom (sample)',
+        notes: c.notes || 'Fictional sample product used to try FirstRun.',
+      }))
+      track('Sample screens loaded')
+    } catch {
+      toast('Could not load the sample screens')
+    } finally {
+      setBusy(null)
+    }
+  }
 
   const move = (i: number, d: -1 | 1) =>
     setScreens((s) => {
@@ -262,6 +301,22 @@ export function NewAudit({ fromId }: { fromId?: string }) {
               )}
             </div>
 
+            {screens.length === 0 && !busy && !parent && (
+              <p className="small muted try-sample">
+                No screens handy?{' '}
+                <button className="linklike" onClick={loadSampleScreens}>
+                  Try the flow with sample screens
+                </button>{' '}
+                from Taskloom, a fictional product. Use your own for real findings.
+              </p>
+            )}
+            {usingSample && screens.length > 0 && (
+              <div className="callout callout-info small" style={{ marginTop: 16 }}>
+                These are sample screens from Taskloom, a fictional product, so you can see how mapping and scoring work. Use your own screens
+                for real findings.
+              </div>
+            )}
+
             {screens.length > 0 && (
               <div style={{ marginTop: 20 }}>
                 <div className="spread" style={{ marginBottom: 12 }}>
@@ -273,6 +328,8 @@ export function NewAudit({ fromId }: { fromId?: string }) {
                     onClick={() => {
                       setScreens([])
                       setRecordings([])
+                      setUsingSample(false)
+                      sampleRef.current = false
                     }}
                   >
                     Remove all

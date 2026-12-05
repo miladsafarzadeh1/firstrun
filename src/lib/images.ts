@@ -52,6 +52,22 @@ async function loadImage(file: Blob): Promise<HTMLImageElement> {
 }
 
 /**
+ * Rasterize an image data URL (e.g. the SVG sample screens) to a JPEG screen.
+ * The API only accepts raster images, so SVGs must go through a canvas first.
+ */
+export async function dataUrlToScreen(dataUrl: string, sourceName: string, size?: { width: number; height: number }): Promise<Omit<Screen, 'id'>> {
+  const img = new Image()
+  img.decoding = 'async'
+  img.src = dataUrl
+  await img.decode()
+  const W = img.naturalWidth || size?.width || 1280
+  const H = img.naturalHeight || size?.height || 800
+  const { w, h } = fitWithin(W, H)
+  const canvas = drawToCanvas(img, 0, 0, W, H, w, h)
+  return { dataUrl: canvasToJpeg(canvas), width: w, height: h, sourceName }
+}
+
+/**
  * Converts an image file into one or more screens.
  * Very tall full-page captures are sliced so text stays legible after resizing.
  */

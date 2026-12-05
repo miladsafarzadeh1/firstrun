@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { Audit, FindingFeedback } from '../../lib/types'
 import { DIMENSION_BY_ID, overallScore, scoreBand } from '../../lib/rubric'
-import { flowStats, formatDuration, usageCost } from '../../lib/pipeline'
+import { flowStats, formatDuration, usageCost, ice } from '../../lib/pipeline'
+import { analyzeFunnel, pct } from '../../lib/funnel'
+import { downloadReminder } from '../../lib/reminder'
+import { track } from '../../lib/track'
 import { saveAudit, deleteAudit, getAudit } from '../../lib/storage'
 import { startAnalysis } from '../../lib/runner'
 import { toMarkdown, teardownPost, download, exportJson, slug } from '../../lib/export'
@@ -12,6 +15,7 @@ import { ScreenViewer } from '../../components/ScreenViewer'
 import { FindingCard } from '../../components/report/FindingCard'
 import { ExperimentCard } from '../../components/report/ExperimentCard'
 import { FunnelOverlay } from '../../components/report/FunnelOverlay'
+import { FindingRow } from '../../components/report/FindingRow'
 import { Icon, Menu, ScoreSeg, copyText, toast, Confidence } from '../../components/ui'
 import '../../components/report/report.css'
 
@@ -20,6 +24,8 @@ export function Report({ audit }: { audit: Audit }) {
   const [viewing, setViewing] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<Record<string, FindingFeedback>>(audit.feedback || {})
   const [parent, setParent] = useState<Audit | undefined>()
+  // Top findings open by default; the rest are one-line rows that open on demand.
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     setFeedback(audit.feedback || {})
@@ -46,13 +52,35 @@ export function Report({ audit }: { audit: Audit }) {
   }
   const disagreements = Object.values(feedback).filter((f) => f.verdict === 'disagree').length
 
+  const OPEN_BY_DEFAULT = 3
+  const isOpen = (id: string, i: number) => i < OPEN_BY_DEFAULT || expanded.has(id)
+  const openFinding = (id: string) => {
+    setExpanded((prev) => new Set(prev).add(id))
+    setTimeout(() => document.getElementById(`finding-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30)
+  }
+
+  // "Start here": the experiment on the step with the most real drop-off when funnel numbers exist,
+  // otherwise the highest-ICE experiment.
+  const fa = audit.funnel ? analyzeFunnel(audit.steps, r, audit.funnel) : null
+  const topReal = fa?.ranked.find((x) => x.measured && x.share > 0)
+  const startExp =
+    (topReal && r.experiments.find((e) => e.findingIds.includes(topReal.findingId))) || r.experiments[0]
+  const startBecause =
+    topReal && startExp?.findingIds.includes(topReal.findingId)
+      ? `It fixes ${topReal.findingId}, which sits on ${pct(topReal.share)} of your real drop-off.`
+      : startExp
+        ? `Highest ICE in this plan${startExp.findingIds.length ? `; fixes ${startExp.findingIds.join(', ')}` : ''}.`
+        : ''
+  const hasFunnel = !!audit.funnel
+
   const toc = [
     ['verdict', 'Verdict'],
     ['flow', 'Friction map'],
-    ['observed', audit.funnel ? 'Predicted vs. observed' : 'Add funnel data'],
+    ...(audit.funnel ? [['observed', 'Predicted vs. observed']] : []),
     ...(r.priorComparison?.length ? [['diff', `Since v${parent?.version ?? audit.version - 1}`]] : []),
     ['findings', 'Findings'],
     ['experiments', 'Experiments'],
+    ...(!audit.funnel ? [['observed', 'Check with your funnel']] : []),
     ['scores', 'Scores'],
     ['tracking', 'Tracking plan'],
     ['notes', 'Limits and usage'],
@@ -86,6 +114,7 @@ export function Report({ audit }: { audit: Audit }) {
                 <button
                   onClick={() => {
                     download(`firstrun-${slug(audit.context.productName)}-v${audit.version}.md`, toMarkdown(audit), 'text/markdown')
+                    track('Report exported', { format: 'markdown' })
                     close()
                   }}
                 >
@@ -95,6 +124,7 @@ export function Report({ audit }: { audit: Audit }) {
                 <button
                   onClick={() => {
                     close()
+                    track('Report exported', { format: 'pdf' })
                     setTimeout(() => window.print(), 50)
                   }}
                 >
@@ -104,6 +134,7 @@ export function Report({ audit }: { audit: Audit }) {
                 <button
                   onClick={() => {
                     copyText(teardownPost(audit), 'Teardown post copied')
+                    track('Report exported', { format: 'post' })
                     close()
                   }}
                 >
@@ -113,6 +144,7 @@ export function Report({ audit }: { audit: Audit }) {
                 <button
                   onClick={() => {
                     exportJson(audit)
+                    track('Report exported', { format: 'json' })
                     close()
                   }}
                 >
@@ -226,6 +258,43 @@ export function Report({ audit }: { audit: Audit }) {
             </div>
           </div>
 
+          {startExp && (
+            <div className="start-here">
+              <div className="sh-main">
+                <span className="sh-label">Start here</span>
+                <h3>
+                  <span className="faint num">{startExp.id}</span> {startExp.title}
+                </h3>
+                <p className="small muted">
+                  {startBecause} Measure it with: {startExp.primaryMetric.charAt(0).toLowerCase() + startExp.primaryMetric.slice(1)}
+                </p>
+              </div>
+              <div className="sh-side">
+                <span className="sh-ice num">
+                  <b>{ice(startExp)}</b> ICE
+                </span>
+                <span className="tiny muted">Effort {startExp.effort === 'S' ? 'days' : startExp.effort === 'M' ? '1–2 weeks' : 'more than 2 weeks'}</span>
+                <div className="row no-print" style={{ gap: 6, marginTop: 6 }}>
+                  <button className="btn btn-sm" onClick={() => document.getElementById(`exp-${startExp.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+                    See the plan
+                  </button>
+                  {!readOnly && (
+                    <button
+                      className="btn btn-sm btn-ghost"
+                      onClick={() => {
+                        downloadReminder(audit)
+                        track('Reminder added', { from: 'start-here' })
+                        toast('Calendar reminder downloaded. Open it to add it to your calendar.')
+                      }}
+                    >
+                      Remind me to re-audit
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           <section id="flow" className="section">
             <div className="section-head">
               <div>
@@ -241,10 +310,7 @@ export function Report({ audit }: { audit: Audit }) {
             </div>
           </section>
 
-          <FunnelOverlay
-            audit={audit}
-            onOpenFinding={(id) => document.getElementById(`finding-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-          />
+          {hasFunnel && <FunnelOverlay audit={audit} onOpenFinding={openFinding} />}
 
           {r.priorComparison && r.priorComparison.length > 0 && (
             <section id="diff" className="section">
@@ -294,16 +360,39 @@ export function Report({ audit }: { audit: Audit }) {
               </div>
             </div>
             <div className="stack" style={{ ['--gap' as string]: '14px' }}>
-              {r.findings.map((f) => (
-                <FindingCard
-                  key={`${audit.revisions}-${f.id}`}
-                  finding={f}
-                  readOnly={readOnly}
-                  feedback={feedback[f.id]}
-                  onFeedback={(fb) => setFb(f.id, fb)}
-                  onOpenScreen={setViewing}
-                />
-              ))}
+              {r.findings.map((f, i) =>
+                isOpen(f.id, i) ? (
+                  <FindingCard
+                    key={`${audit.revisions}-${f.id}`}
+                    finding={f}
+                    readOnly={readOnly}
+                    feedback={feedback[f.id]}
+                    onFeedback={(fb) => setFb(f.id, fb)}
+                    onOpenScreen={setViewing}
+                  />
+                ) : (
+                  <div key={`${audit.revisions}-${f.id}`}>
+                    <FindingRow finding={f} feedback={feedback[f.id]} onOpen={() => openFinding(f.id)} />
+                    {/* Collapsed findings still print in full. */}
+                    <div className="print-only">
+                      <FindingCard finding={f} readOnly noAnchor />
+                    </div>
+                  </div>
+                ),
+              )}
+              {r.findings.length > OPEN_BY_DEFAULT && (
+                <div className="row no-print">
+                  {r.findings.some((f, i) => !isOpen(f.id, i)) ? (
+                    <button className="btn btn-sm btn-ghost" onClick={() => setExpanded(new Set(r.findings.map((f) => f.id)))}>
+                      Expand all {r.findings.length} findings
+                    </button>
+                  ) : (
+                    <button className="btn btn-sm btn-ghost" onClick={() => setExpanded(new Set())}>
+                      Collapse to the top {OPEN_BY_DEFAULT}
+                    </button>
+                  )}
+                </div>
+              )}
               {r.findings.length === 0 && <p className="muted">No significant issues found in the captured flow.</p>}
             </div>
             {!readOnly && disagreements > 0 && (
@@ -349,10 +438,14 @@ export function Report({ audit }: { audit: Audit }) {
             )}
             <div className="stack" style={{ ['--gap' as string]: '14px' }}>
               {r.experiments.map((e) => (
-                <ExperimentCard key={e.id} experiment={e} onFinding={(id) => document.getElementById(`finding-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
+                <div key={e.id} id={`exp-${e.id}`} style={{ scrollMarginTop: 90 }}>
+                  <ExperimentCard experiment={e} onFinding={openFinding} />
+                </div>
               ))}
             </div>
           </section>
+
+          {!hasFunnel && <FunnelOverlay audit={audit} onOpenFinding={openFinding} />}
 
           <section id="scores" className="section">
             <div className="section-head">
@@ -455,6 +548,44 @@ export function Report({ audit }: { audit: Audit }) {
               </div>
             </div>
           </section>
+
+          {!readOnly && (
+            <section className="section no-print">
+              <div className="panel next-panel">
+                <div>
+                  <h4>What's next</h4>
+                  <p className="small muted" style={{ marginTop: 4 }}>
+                    Ship the fixes, then audit the new version to see what improved. This audit lives only in this browser, so export a copy
+                    you want to keep.
+                  </p>
+                </div>
+                <div className="row" style={{ gap: 8 }}>
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      downloadReminder(audit)
+                      track('Reminder added', { from: 'next' })
+                      toast('Calendar reminder downloaded. Open it to add it to your calendar.')
+                    }}
+                  >
+                    Remind me in 2 weeks
+                  </button>
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      exportJson(audit)
+                      track('Report exported', { format: 'json', from: 'next' })
+                    }}
+                  >
+                    Save a backup (.json)
+                  </button>
+                  <a className="btn btn-sm btn-cta" href={`#/new?from=${audit.id}`}>
+                    Audit a new version
+                  </a>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
       </div>
 

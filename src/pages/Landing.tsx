@@ -1,19 +1,26 @@
 import { Lane, LaneLegend } from '../components/Lane'
 import { FindingCard } from '../components/report/FindingCard'
 import { ExperimentCard } from '../components/report/ExperimentCard'
-import { HeroVisual } from '../components/HeroVisual'
+import { HeroReport } from '../components/HeroReport'
 import { Icon } from '../components/ui'
-import { DIMENSIONS, overallScore, scoreBand } from '../lib/rubric'
+import { DIMENSIONS } from '../lib/rubric'
 import { getSample, SAMPLE_V1_ID } from '../lib/sample'
 import { flowStats, formatDuration } from '../lib/pipeline'
+import { analyzeFunnel, pct } from '../lib/funnel'
 import './landing.css'
 
 export function Landing() {
   const sample = getSample(SAMPLE_V1_ID)!
   const r = sample.result!
   const stats = flowStats(sample.steps)
-  const overall = overallScore(r.scores)
-  const band = scoreBand(overall)
+  const fa = sample.funnel ? analyzeFunnel(sample.steps, r, sample.funnel) : null
+  // One of each verdict, in flow order: the honest version of "how accurate is it".
+  const teaserRows = fa
+    ? (['missed', 'match', 'overstated'] as const)
+        .map((v) => fa.segments.filter((x) => x.verdict === v).sort((a, b) => (v === 'overstated' ? a.share - b.share : b.share - a.share))[0])
+        .filter(Boolean)
+        .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+    : []
 
   return (
     <div className="landing">
@@ -22,10 +29,10 @@ export function Landing() {
         <div className="hero-copy">
           <h1>Find what stands between new users and their first win.</h1>
           <p className="lead">
-            Drop in screenshots or a screen recording of your onboarding. FirstRun maps every step, scores the flow against ten activation
-            principles with evidence from your screens, and gives you a ranked experiment plan with the events to measure it.
+            Upload screenshots or a recording of your sign-up flow. Get a scored friction map, findings tied to exact screens, and the
+            experiments to run next.
           </p>
-          <div className="row" style={{ marginTop: 28 }}>
+          <div className="row hero-ctas">
             <a className="btn btn-cta btn-lg" href="#/new">
               <Icon name="plus" size={18} />
               Audit your onboarding
@@ -34,29 +41,27 @@ export function Landing() {
               Open the sample audit
             </a>
           </div>
-          <p className="small muted" style={{ marginTop: 14 }}>
-            Free and open. Bring your own Anthropic API key (a typical audit costs about $0.15–$0.40), or{' '}
-            <a href="#/new">run it in your own Claude chat</a> with no key.
+          <p className="hero-alt small">
+            <a href="#/new">No API key? Run it in your own Claude chat →</a>
+          </p>
+          <p className="hero-cred small muted">
+            Built by{' '}
+            <a href="https://milaad.net" target="_blank" rel="noreferrer">
+              Milad Safarzadeh
+            </a>
+            , ex-Toggl Track, where he worked on activation. Free. Your screens never touch a FirstRun server.
           </p>
         </div>
-        <div className="hero-art">
-          <HeroVisual />
+        <div className="hero-side">
+          <HeroReport audit={sample} />
         </div>
         </div>
 
         <a className="hero-demo panel" href={`#/audit/${SAMPLE_V1_ID}`} aria-label="Open the Taskloom sample audit">
           <div className="spread" style={{ marginBottom: 18 }}>
             <div>
-              <h3 style={{ fontSize: '1.05rem' }}>Taskloom sign-up, audited</h3>
-              <p className="small muted">Sample report for a fictional project-management tool</p>
-            </div>
-            <div className="hero-score">
-              <span className="num">{overall}</span>
-              <span>
-                <b>{band.label}</b>
-                <br />
-                <span className="muted">out of 100</span>
-              </span>
+              <h3 style={{ fontSize: '1.05rem' }}>The whole flow, from sign-up to first value</h3>
+              <p className="small muted">Every step of the Taskloom sample, coloured by friction. Select it to open the full report.</p>
             </div>
           </div>
           <Lane steps={sample.steps} screens={sample.screens} friction={r.friction} compact />
@@ -127,6 +132,48 @@ export function Landing() {
         <div className="evidence-demo">
           <FindingCard finding={r.findings[0]} readOnly />
           <ExperimentCard experiment={r.experiments[0]} />
+        </div>
+      </section>
+
+      <section className="page band">
+        <div className="funnel-teaser">
+          <div>
+            <h2>Check it against your real funnel</h2>
+            <p className="muted" style={{ marginTop: 10 }}>
+              Paste your step counts from PostHog, Mixpanel, Amplitude or a spreadsheet. FirstRun shows where its predictions were right,
+              where it missed, and which findings sit on real drop-off. Numbers never leave your browser.
+            </p>
+            <a className="btn" style={{ marginTop: 20 }} href={`#/audit/${SAMPLE_V1_ID}`}>
+              See it in the sample
+            </a>
+          </div>
+          {fa && (
+            <div className="panel teaser-table" aria-label="Predicted vs. observed, from the sample audit">
+              <div className="tt-head tiny muted">
+                <span>Step</span>
+                <span>Predicted</span>
+                <span>Real drop-off</span>
+                <span>Verdict</span>
+              </div>
+              {teaserRows.map((s) => (
+                <div key={s.label} className="tt-row">
+                  <b className="small">{s.label}</b>
+                  <span>
+                    <span className={`tag tag-${s.predicted}`}>{cap(s.predicted)}</span>
+                  </span>
+                  <span className="small num">
+                    {pct(s.dropRate)} leave <span className="muted">· {pct(s.share)} of loss</span>
+                  </span>
+                  <span>
+                    <span className={`tag ${VERDICT_CLASS[s.verdict]}`}>{VERDICT_LABEL[s.verdict]}</span>
+                  </span>
+                </div>
+              ))}
+              <p className="tiny muted" style={{ marginTop: 12 }}>
+                From the Taskloom sample: FirstRun called setup right, missed email verification, and overstated the integrations step.
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -252,3 +299,7 @@ export function Landing() {
     </div>
   )
 }
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const VERDICT_LABEL = { match: 'Confirmed', missed: 'Missed', overstated: 'Overstated' } as const
+const VERDICT_CLASS = { match: 'verdict-match', missed: 'verdict-missed', overstated: 'verdict-over' } as const

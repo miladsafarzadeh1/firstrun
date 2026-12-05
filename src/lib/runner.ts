@@ -6,6 +6,7 @@ import { runMapping, runPlanning, runScoring } from './pipeline'
 import { getApiKey, getModel, isMockMode } from './settings'
 import { ApiError } from './anthropic'
 import type { Audit } from './types'
+import { bucket, track } from './track'
 
 export interface Job {
   auditId: string
@@ -56,6 +57,9 @@ async function withJob(auditId: string, kind: Job['kind'], fn: (job: Job) => Pro
     await fn(job)
   } catch (e) {
     const audit = await getAudit(auditId)
+    if (!isMockMode() && !(e instanceof ApiError && e.kind === 'aborted')) {
+      track('Audit failed', { stage: kind, reason: e instanceof ApiError ? e.kind : 'other' })
+    }
     if (audit) {
       const aborted = e instanceof ApiError && e.kind === 'aborted'
       await saveAudit({
@@ -76,6 +80,7 @@ export function startMapping(auditId: string) {
     ensureKey()
     let audit = (await getAudit(auditId)) as Audit
     audit = await saveAudit({ ...audit, status: 'mapping', error: undefined })
+    if (!isMockMode()) track('Audit started', { screens: bucket(audit.screens.length), version: audit.version > 1 ? 'v2+' : 'v1' })
     const next = await runMapping(audit, deps(job))
     await saveAudit(next)
   })
@@ -98,5 +103,12 @@ export function startAnalysis(auditId: string, opts: { withFeedback?: boolean } 
     scored = await saveAudit(scored)
     const planned = await runPlanning(scored, deps(job))
     await saveAudit(planned)
+    if (!isMockMode()) {
+      track('Audit completed', {
+        screens: bucket(planned.screens.length),
+        version: planned.version > 1 ? 'v2+' : 'v1',
+        revision: opts.withFeedback ? 'feedback' : 'first',
+      })
+    }
   })
 }

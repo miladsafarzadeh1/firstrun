@@ -51,8 +51,31 @@ export async function saveAudit(audit: Audit): Promise<Audit> {
   const summary = { ...summarize(next), thumb }
   const updated = existing ? idx.map((s) => (s.id === next.id ? summary : s)) : [summary, ...idx]
   await set(INDEX_KEY, updated, store)
+  if (!existing && idx.length === 0) requestPersistence()
   emit()
   return next
+}
+
+/**
+ * Ask the browser not to clear FirstRun's storage on its own (for example under storage pressure).
+ * Asked once, when the first audit is saved. Some browsers decide silently; Firefox may ask the user.
+ */
+export async function requestPersistence(): Promise<boolean> {
+  try {
+    if (!navigator.storage?.persist) return false
+    if (await navigator.storage.persisted?.()) return true
+    return await navigator.storage.persist()
+  } catch {
+    return false
+  }
+}
+
+export async function isPersisted(): Promise<boolean | null> {
+  try {
+    return navigator.storage?.persisted ? await navigator.storage.persisted() : null
+  } catch {
+    return null
+  }
 }
 
 export async function deleteAudit(id: string) {

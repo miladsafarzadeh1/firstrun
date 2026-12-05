@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { useRoute, useSettings } from './lib/hooks'
+import { pageview, track } from './lib/track'
 import { isMockMode } from './lib/settings'
 import { BrandMark, Icon, ToastHost } from './components/ui'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -14,6 +16,11 @@ export default function App() {
   const { hasKey } = useSettings()
   const mock = isMockMode()
   const [first, second] = route.parts
+
+  useEffect(() => {
+    pageview(window.location.hash)
+    if (first === 'audit' && second?.startsWith('sample-')) track('Sample opened', { version: second.endsWith('v2') ? 'v2' : 'v1' })
+  }, [route.path, first, second])
 
   let page
   if (!first) page = <Landing />
@@ -54,8 +61,10 @@ export default function App() {
               Audits
             </a>
             <a href="#/settings" aria-current={cur('settings')} className="key-pill" title={hasKey ? 'API key saved' : 'No API key yet'}>
-              <span className={`dot ${hasKey || mock ? 'on' : 'off'}`} />
-              <span className="hide-sm">Settings</span>
+              <span className={`key-ico ${hasKey || mock ? 'has-key' : ''}`} aria-hidden>
+                <Icon name="key" size={15} />
+              </span>
+              <span className="hide-sm">{hasKey || mock ? 'Settings' : 'Add API key'}</span>
               <span className="sr-only">{hasKey ? '(API key saved)' : '(no API key)'}</span>
             </a>
             <ThemeToggle />

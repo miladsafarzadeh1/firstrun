@@ -1,5 +1,7 @@
+import { analyticsProvider } from '../lib/track'
+
 export function Privacy() {
-  const analytics = !!import.meta.env.VITE_PLAUSIBLE_DOMAIN
+  const analytics = analyticsProvider
   return (
     <div className="page narrow stack" style={{ ['--gap' as string]: '18px' }}>
       <h2>Privacy</h2>
@@ -43,7 +45,7 @@ export function Privacy() {
       <h3>Analytics</h3>
       <p>
         {analytics
-          ? 'This deployment counts page views and a few anonymous product events (for example "prompt copied" or "funnel saved") with Plausible, a cookie-free analytics tool. Events carry no audit content, product names, numbers you enter, screenshots or API keys.'
+          ? `This deployment counts page views and a few anonymous product events (for example "prompt copied" or "audit completed") with ${analytics === 'goatcounter' ? 'GoatCounter' : 'Plausible'}, a cookie-free analytics tool. Pages are recorded by type, never by audit ID, and events carry no audit content, product names, numbers you enter, screenshots or API keys.`
           : 'This deployment does not use analytics.'}
       </p>
 

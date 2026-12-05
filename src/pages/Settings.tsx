@@ -94,11 +94,17 @@ export function Settings() {
       </section>
 
       <section className="panel stack" style={{ marginTop: 20 }}>
-        <h3>Try it without a key</h3>
+        <h3>No API key?</h3>
         <p className="small muted">
-          Open FirstRun with <code>?mock=1</code> at the end of the address to run the full flow with example results instead of real
-          analysis. Useful for demos. Close the tab to leave mock mode.
+          You can run the same audit in your own Claude chat. Upload your screens on New audit and choose "Run it in Claude instead":
+          FirstRun gives you the numbered screens and a prompt with the full framework, and you paste Claude's reply back to get the
+          complete report.
         </p>
+        <div className="row">
+          <a className="btn" href="#/new">
+            Start an audit
+          </a>
+        </div>
       </section>
     </div>
   )

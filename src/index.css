@@ -267,6 +267,25 @@ p {
   align-items: center;
   gap: 7px;
 }
+/* Key icon: a small green check badge once a key is saved. */
+.key-ico {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+.key-ico.has-key::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--low);
+  box-shadow: 0 0 0 2px var(--canvas);
+}
 .dot {
   width: 8px;
   height: 8px;

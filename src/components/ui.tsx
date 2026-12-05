@@ -2,15 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 export function BrandMark({ size = 26 }: { size?: number }) {
-  // A tiny finish-line flag: the moment of first value.
+  // The path from sign-up (ring) to the first win (green dot). Same geometry as public/favicon.svg.
   return (
     <span className="brand-mark" style={{ width: size, height: size }} aria-hidden>
-      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 16 16">
-        <rect x="2" y="1.5" width="1.6" height="13" rx="0.8" fill="var(--canvas)" />
-        <rect x="4.4" y="2" width="3.4" height="3" fill="var(--canvas)" />
-        <rect x="11.2" y="2" width="3.4" height="3" fill="var(--canvas)" />
-        <rect x="7.8" y="5" width="3.4" height="3" fill="var(--canvas)" />
-        <rect x="4.4" y="2" width="10.2" height="6" fill="none" stroke="var(--canvas)" strokeWidth="1" />
+      <svg width={size} height={size} viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="7.5" fill="#15171c" />
+        <path d="M9 23 A14 14 0 0 1 23 9" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="9" cy="23" r="2.5" fill="#15171c" stroke="#fff" strokeWidth="2.5" />
+        <circle cx="23" cy="9" r="3.75" fill="#3fc47e" />
       </svg>
     </span>
   )

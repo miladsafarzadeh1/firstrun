@@ -5,6 +5,7 @@
 /* Tokens                                                              */
 /* ------------------------------------------------------------------ */
 :root {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%235d6370' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --canvas: #f3f4f6;
   --surface: #ffffff;
   --surface-2: #f8f9fa;
@@ -39,6 +40,7 @@
 /* Dark theme. data-theme is set before first paint by the script in index.html:
    it follows the system setting until the user picks a theme in the header. */
 :root[data-theme='dark'] {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23a0a6b2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --canvas: #0f1115;
   --surface: #171a20;
   --surface-2: #1d2027;
@@ -180,10 +182,16 @@ p {
 .brand-mark {
   width: 26px;
   height: 26px;
-  border-radius: 7px;
-  background: var(--ink);
-  display: grid;
-  place-items: center;
+  display: block;
+  flex-shrink: 0;
+  border-radius: 6px; /* 7.5 / 32 of the mark, like the favicon */
+}
+.brand-mark svg {
+  display: block;
+}
+/* The mark keeps its dark tile in both themes; a hairline keeps it visible on dark surfaces. */
+:root[data-theme='dark'] .brand-mark {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 .nav {
   display: flex;
@@ -475,11 +483,36 @@ hr.rule {
   font: inherit;
   font-size: 0.95rem;
   color: var(--ink);
-  background: var(--surface);
+  background-color: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   padding: 10px 12px;
   min-height: 42px;
+}
+/* Custom chevron: the native one hugs the right edge and sits off-centre in some browsers.
+   Same 10×10 chevron as the Menu buttons, centred vertically, 14px from the edge. */
+select.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 10px 10px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select.select.input-sm,
+select.select.select-sm {
+  padding-right: 32px;
+  background-position: right 11px center;
+}
+select.select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+select.select::-ms-expand {
+  display: none;
 }
 .textarea {
   resize: vertical;

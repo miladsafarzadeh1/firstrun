@@ -1,6 +1,7 @@
 import { FindingCard } from '../components/report/FindingCard'
 import { ExperimentCard } from '../components/report/ExperimentCard'
 import { HeroTrack } from '../components/HeroTrack'
+import { track } from '../lib/track'
 import { ProductHuntBadge } from '../components/ProductHuntBadge'
 import { Icon, ScoreSeg } from '../components/ui'
 import { DIMENSIONS } from '../lib/rubric'
@@ -33,7 +34,7 @@ export function Landing() {
             experiments to run next.
           </p>
           <div className="row hero-ctas">
-            <a className="btn btn-cta btn-lg" href="#/new">
+            <a className="btn btn-cta btn-lg" href="#/new" onClick={() => track('New audit clicked', { where: 'hero' })}>
               <Icon name="plus" size={18} />
               Audit your onboarding, free
             </a>
@@ -340,7 +341,7 @@ export function Landing() {
         </p>
         </div>
         <div className="row closing-ctas">
-          <a className="btn btn-cta btn-lg" href="#/new">
+          <a className="btn btn-cta btn-lg" href="#/new" onClick={() => track('New audit clicked', { where: 'closing' })}>
             <Icon name="plus" size={18} />
             Audit your onboarding
           </a>

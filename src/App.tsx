@@ -87,7 +87,7 @@ export default function App() {
               <span className="sr-only">{hasKey ? '(API key saved)' : '(no API key)'}</span>
             </a>
             <ThemeToggle />
-            <a href="#/new" aria-current={cur('new')} className="btn btn-cta nav-cta" title="New audit">
+            <a href="#/new" aria-current={cur('new')} className="btn btn-cta nav-cta" title="New audit" onClick={() => track('New audit clicked', { where: 'nav' })}>
               <Icon name="plus" />
               <span className="nav-cta-label">New audit</span>
             </a>

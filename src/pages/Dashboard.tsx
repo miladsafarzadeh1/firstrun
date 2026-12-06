@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { track } from '../lib/track'
 import { useAuditList, navigate } from '../lib/hooks'
 import { deleteAudit, importAudit, listSamples } from '../lib/storage'
 import { scoreBand } from '../lib/rubric'
@@ -54,7 +55,7 @@ export function Dashboard() {
           <button className="btn" onClick={() => fileRef.current?.click()}>
             Import audit file
           </button>
-          <a className="btn btn-cta" href="#/new">
+          <a className="btn btn-cta" href="#/new" onClick={() => track('New audit clicked', { where: 'dashboard' })}>
             <Icon name="plus" />
             New audit
           </a>
@@ -71,7 +72,7 @@ export function Dashboard() {
             upload them. Or record your screen while you do it.
           </p>
           <div className="row" style={{ marginTop: 16 }}>
-            <a className="btn btn-cta" href="#/new">
+            <a className="btn btn-cta" href="#/new" onClick={() => track('New audit clicked', { where: 'dashboard' })}>
               <Icon name="plus" />
               Start your first audit
             </a>

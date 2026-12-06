@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { track } from '../lib/track'
 import { getApiKey, getModel, getRememberKey, setApiKey, clearApiKey, maskKey } from '../lib/settings'
 import { testKey } from '../lib/anthropic'
 import { Spinner, toast } from './ui'
@@ -24,6 +25,7 @@ export function ApiKeyForm({ onSaved, compact }: { onSaved?: () => void; compact
     const res = await testKey(k, getModel())
     if (res.ok) {
       setApiKey(k, remember)
+      track('API key saved', { remember: remember ? 'yes' : 'no' })
       setKey('')
       setState('ok')
       toast('API key saved')

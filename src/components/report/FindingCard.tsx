@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { track } from '../../lib/track'
 import type { Finding, FindingFeedback } from '../../lib/types'
 import { DIMENSION_BY_ID } from '../../lib/rubric'
 import { Confidence, Icon } from '../ui'
@@ -92,6 +93,7 @@ export function FindingCard({ finding: f, readOnly, feedback, onFeedback, onOpen
               onSubmit={(e) => {
                 e.preventDefault()
                 onFeedback({ verdict: 'disagree', reason: reason.trim() })
+                track('Finding disputed', { withReason: reason.trim() ? 'yes' : 'no' })
                 setEditing(false)
               }}
             >

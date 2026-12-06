@@ -58,6 +58,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
     }
   }, [parent])
 
+  const addedRef = useRef(false) // 'Screens added' fires once per New audit visit
   const addFiles = useCallback(
     async (files: File[]) => {
       const images = files.filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
@@ -96,6 +97,13 @@ export function NewAudit({ fromId }: { fromId?: string }) {
       } finally {
         setBusy(null)
         abortRef.current = null
+      }
+      if (out.length && !addedRef.current) {
+        addedRef.current = true
+        track('Screens added', {
+          screens: bucket(out.length),
+          source: videos.length ? (images.length ? 'mixed' : 'recording') : 'images',
+        })
       }
       setScreens((prev) => {
         const merged = [...(replaceSample ? [] : prev), ...out]
@@ -168,6 +176,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
     setKeyOpen(false)
     setHandoffOpen(true)
     track('Claude handoff opened', { from, screens: bucket(screens.length) })
+    if (parent) track('New version started', { method: 'claude-chat' })
   }
   const handoffScreens: Screen[] = screens.map(({ key: _k, ...s }, i) => {
     void _k
@@ -202,6 +211,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
     }
     try {
       await saveAudit(audit)
+      if (parent && !mock) track('New version started', { method: 'api-key' })
       startMapping(audit.id)
       navigate(`/audit/${audit.id}`)
     } catch (e) {

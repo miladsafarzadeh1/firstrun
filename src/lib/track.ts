@@ -42,6 +42,13 @@ export type TrackEvent =
   | 'Report exported'
   | 'Library audit opened'
   | 'Product Hunt badge clicked'
+  | 'New audit clicked' // which button sent them to New audit (landing hero, closing, nav, dashboard)
+  | 'Screens added' // first screens added on a New audit visit
+  | 'New version started' // a v2+ audit was started from an earlier one
+  | 'Map approved' // map review done, scoring requested
+  | 'Audit re-scored' // re-run with disputed findings (API key); not counted as a completed audit
+  | 'Finding disputed'
+  | 'API key saved'
 
 /** Every event name is sent with this prefix so one filter shows them all in the dashboard. */
 export const EVENT_PREFIX = 'ev: '

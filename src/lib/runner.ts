@@ -104,12 +104,15 @@ export function startAnalysis(auditId: string, opts: { withFeedback?: boolean } 
     const planned = await runPlanning(scored, deps(job))
     await saveAudit(planned)
     if (!isMockMode()) {
-      track('Audit completed', {
-        method: 'api-key',
-        screens: bucket(planned.screens.length),
-        version: planned.version > 1 ? 'v2+' : 'v1',
-        revision: opts.withFeedback ? 'feedback' : 'first',
-      })
+      if (opts.withFeedback) {
+        track('Audit re-scored', { method: 'api-key' })
+      } else {
+        track('Audit completed', {
+          method: 'api-key',
+          screens: bucket(planned.screens.length),
+          version: planned.version > 1 ? 'v2+' : 'v1',
+        })
+      }
     }
   })
 }

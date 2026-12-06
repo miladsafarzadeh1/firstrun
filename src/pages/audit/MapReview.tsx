@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { track } from '../../lib/track'
 import type { Audit, AuditContext, Inferred, ScreenType, Step } from '../../lib/types'
 import { SCREEN_TYPES } from '../../lib/rubric'
 import { saveAudit } from '../../lib/storage'
@@ -86,6 +87,7 @@ export function MapReview({ audit }: { audit: Audit }) {
 
   async function run() {
     await saveAudit({ ...audit, steps, context: ctx, status: 'mapped' })
+    if (!isMockMode()) track('Map approved', { method: viaChat ? 'claude-chat' : 'api-key', edited: dirty ? 'yes' : 'no' })
     if (viaChat) setFollowUp(true)
     else startAnalysis(audit.id)
   }

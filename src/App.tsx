@@ -49,7 +49,17 @@ export default function App() {
 
   return (
     <>
-      <a href="#main" className="sr-only">
+      <a
+        href="#main"
+        className="sr-only"
+        onClick={(e) => {
+          // Hash routing: a plain #main link would be read as a route.
+          e.preventDefault()
+          const m = document.getElementById('main')
+          m?.setAttribute('tabindex', '-1')
+          m?.focus()
+        }}
+      >
         Skip to content
       </a>
       <header className="topbar no-print">

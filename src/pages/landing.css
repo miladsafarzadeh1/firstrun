@@ -8,40 +8,35 @@
   padding-bottom: 24px;
 }
 .hero-h {
-  font-size: clamp(2.6rem, 5.8vw, 4.75rem);
+  max-width: 15em;
+  font-size: clamp(2.6rem, 5.4vw, 4.4rem);
   line-height: 0.98;
   letter-spacing: -0.04em;
-  max-width: 13.5em;
   text-wrap: balance;
 }
-.hero-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 24px 48px;
-  align-items: end;
+.hero-copy .lead {
+  max-width: 58ch;
+  margin-top: 20px;
+}
+.hero-ctas {
   margin-top: 28px;
 }
-.hero-row .lead {
-  max-width: 50ch;
-  margin: 0;
+#how {
+  scroll-margin-top: 84px;
 }
-.hero-act {
-  display: grid;
-  gap: 12px;
-  justify-items: end;
-  text-align: right;
+.hero-note {
+  margin-top: 14px;
 }
-.hero-act a:not(.btn) {
+.hero-note .linklike {
   color: var(--ink);
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-@media (max-width: 860px) {
-  .hero-row {
-    grid-template-columns: 1fr;
-  }
-  .hero-act {
-    justify-items: start;
-    text-align: left;
+@media (max-width: 520px) {
+  .hero-ctas .btn {
+    width: 100%;
+    justify-content: center;
   }
 }
 
@@ -83,86 +78,128 @@
   line-height: 1;
   letter-spacing: -0.04em;
 }
+.track-course {
+  --gap: 8px;
+}
 .track-steps {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.track-shots,
+.track-line,
+.track-steps {
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  column-gap: 6px;
-}
-.ts {
-  position: relative;
-  display: grid;
-  gap: 8px;
-  align-content: start;
+  column-gap: var(--gap);
 }
 .ts-shot {
+  position: relative;
   display: block;
   aspect-ratio: 16 / 11;
   border: 1px solid var(--line);
   border-radius: 6px;
-  overflow: hidden;
   background: var(--surface-2);
+  transition: border-color 0.2s, box-shadow 0.2s, opacity 0.3s;
 }
 .ts-shot img {
   display: block;
   width: 100%;
   height: 100%;
+  border-radius: 5px;
   object-fit: cover;
   object-position: top center;
 }
-.ts-bar {
-  display: block;
-  height: 10px;
-  margin-top: 6px;
-  border-radius: 2px;
-  background: var(--low);
-  transform-origin: left center;
-  animation: ts-run 0.32s cubic-bezier(0.3, 0.7, 0.4, 1) both;
-  animation-delay: calc(var(--i) * 90ms + 150ms);
+.ts-shot.is-here {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
-.ts-medium .ts-bar {
-  background: var(--mid);
-}
-.ts-high .ts-bar {
-  background: var(--high);
-}
-@keyframes ts-run {
-  from {
-    transform: scaleX(0);
-  }
-}
-.ts-id {
-  font-size: 0.75rem;
-  color: var(--faint);
-  line-height: 1;
-}
-.ts-name {
-  margin-top: -4px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.ts.is-value .ts-shot {
+.ts-shot.is-value {
   border: 2px solid var(--ink);
 }
 .ts-flag {
   position: absolute;
-  top: -9px;
-  right: -4px;
+  top: -10px;
+  right: -6px;
   width: 26px;
   height: 18px;
   border: 1.5px solid var(--ink);
   border-radius: 3px;
-  animation: ts-flag 0.3s ease-out both;
-  animation-delay: calc(var(--i) * 90ms + 420ms);
+  transform-origin: bottom left;
 }
-@keyframes ts-flag {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+.track-course.is-done .ts-flag {
+  animation: flag-wave 0.5s ease-out;
+}
+@keyframes flag-wave {
+  30% {
+    transform: rotate(-10deg) scale(1.15);
   }
+  65% {
+    transform: rotate(5deg);
+  }
+}
+
+/* The course: one rail, coloured in behind the runner */
+.track-line {
+  position: relative;
+  margin: 14px 0 12px;
+  column-gap: 3px;
+}
+.tl-seg {
+  position: relative;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.tl-seg i {
+  position: absolute;
+  inset: 0;
+  background: var(--low);
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+.tl-medium i {
+  background: var(--mid);
+}
+.tl-high i {
+  background: var(--high);
+}
+.tl-marker {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--ink), 0 2px 6px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.track-course.is-done .tl-marker {
+  opacity: 0;
+}
+.ts {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  transition: color 0.2s;
+}
+.ts-id {
+  font-size: 0.75rem;
+  color: var(--faint);
+  line-height: 1.2;
+}
+.ts-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ts.is-here .ts-id {
+  color: var(--ink);
 }
 .track-ends {
   display: flex;
@@ -186,7 +223,7 @@
 .track-notes {
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  column-gap: 6px;
+  column-gap: 8px;
   margin-top: 14px;
 }
 .note {
@@ -219,11 +256,15 @@
     padding: 10px 18px 4px;
     scroll-snap-type: x proximity;
   }
-  .track-steps {
-    grid-template-columns: repeat(var(--n), 112px);
+  .track-course {
     width: max-content;
   }
-  .ts {
+  .track-shots,
+  .track-line,
+  .track-steps {
+    grid-template-columns: repeat(var(--n), 112px);
+  }
+  .ts-shot {
     scroll-snap-align: start;
   }
   .track-notes {
@@ -254,9 +295,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ts-bar,
   .ts-flag {
-    animation: none;
+    animation: none !important;
   }
 }
 /* Funnel teaser */

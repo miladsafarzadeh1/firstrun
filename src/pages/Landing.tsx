@@ -24,26 +24,27 @@ export function Landing() {
   return (
     <div className="landing">
       <section className="page hero">
-        <h1 className="hero-h">Find what stands between new users and their first win.</h1>
-        <div className="hero-row">
+        <div className="hero-copy">
+          <h1 className="hero-h">Find what stands between new users and their first win.</h1>
           <p className="lead">
             Upload screenshots or a recording of your sign-up flow. Get a scored friction map, findings tied to exact screens, and the
             experiments to run next.
           </p>
-          <div className="hero-act">
-            <div className="row hero-ctas">
-              <a className="btn btn-cta btn-lg" href="#/new">
-                <Icon name="plus" size={18} />
-                Audit your onboarding, free
-              </a>
-              <a className="btn btn-lg" href={`#/audit/${SAMPLE_V1_ID}`}>
-                Open the sample
-              </a>
-            </div>
-            <p className="small muted">
-              Runs on your own Claude plan. No API key, no account. <a href="#how">How it works</a>
-            </p>
+          <div className="row hero-ctas">
+            <a className="btn btn-cta btn-lg" href="#/new">
+              <Icon name="plus" size={18} />
+              Audit your onboarding, free
+            </a>
+            <a className="btn btn-lg" href={`#/audit/${SAMPLE_V1_ID}`}>
+              Open the sample
+            </a>
           </div>
+          <p className="small muted hero-note">
+            Runs on your own Claude plan. No API key, no account.{' '}
+            <button type="button" className="linklike" onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              How it works
+            </button>
+          </p>
         </div>
         <HeroTrack audit={sample} />
       </section>

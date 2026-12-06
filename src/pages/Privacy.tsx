@@ -49,6 +49,12 @@ export function Privacy() {
           : 'This deployment does not use analytics.'}
       </p>
 
+      <h3>Product Hunt badge</h3>
+      <p>
+        Since FirstRun launched on Product Hunt, the home page shows Product Hunt's badge. The image loads from Product Hunt's servers, so
+        they see your IP address. The request is sent without a referrer and carries nothing about your audits.
+      </p>
+
       <h3>Be careful with sensitive screens</h3>
       <p>
         Onboarding flows can show personal data. Use a test account, and blur or crop anything you would not send to a third-party API.

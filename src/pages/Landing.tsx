@@ -1,6 +1,7 @@
 import { FindingCard } from '../components/report/FindingCard'
 import { ExperimentCard } from '../components/report/ExperimentCard'
 import { HeroTrack } from '../components/HeroTrack'
+import { ProductHuntBadge } from '../components/ProductHuntBadge'
 import { Icon, ScoreSeg } from '../components/ui'
 import { DIMENSIONS } from '../lib/rubric'
 import { getSample, SAMPLE_V1_ID } from '../lib/sample'
@@ -25,6 +26,7 @@ export function Landing() {
     <div className="landing">
       <section className="page hero">
         <div className="hero-copy">
+          <ProductHuntBadge where="hero" />
           <h1 className="hero-h">Find what stands between new users and their first win.</h1>
           <p className="lead">
             Upload screenshots or a recording of your sign-up flow. Get a scored friction map, findings tied to exact screens, and the

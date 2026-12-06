@@ -41,6 +41,7 @@ export type TrackEvent =
   | 'Reminder added'
   | 'Report exported'
   | 'Library audit opened'
+  | 'Product Hunt badge clicked'
 
 /** Every event name is sent with this prefix so one filter shows them all in the dashboard. */
 export const EVENT_PREFIX = 'ev: '

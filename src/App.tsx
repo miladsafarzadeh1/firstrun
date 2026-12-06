@@ -1,3 +1,4 @@
+import { ProductHuntBadge } from './components/ProductHuntBadge'
 import { useEffect } from 'react'
 import { useRoute, useSettings } from './lib/hooks'
 import { pageview, track } from './lib/track'
@@ -107,6 +108,7 @@ export default function App() {
             <a href="#/privacy">Privacy</a>
             {!!library?.length && <a href="#/library">Library</a>}
             <a href="#/audit/sample-taskloom-v1">Sample audit</a>
+            <ProductHuntBadge where="footer" />
           </span>
         </div>
       </footer>

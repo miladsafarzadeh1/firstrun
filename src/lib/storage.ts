@@ -1,8 +1,7 @@
 import { get, set, del, createStore } from 'idb-keyval'
 import type { Audit, AuditSummary } from './types'
 import { overallScore } from './rubric'
-import { getSamples, isSampleId, loadSample, SAMPLE_TOGGL_ID } from './sample'
-import { TOGGL_SAMPLE, TOGGL_THUMB } from './sampleToggl'
+import { getSamples, isSampleId, loadSample } from './sample'
 
 const store = createStore('firstrun-db', 'kv')
 const INDEX_KEY = 'index'
@@ -27,19 +26,7 @@ export async function listAudits(): Promise<AuditSummary[]> {
 }
 
 export function listSamples(): AuditSummary[] {
-  const toggl: AuditSummary = {
-    id: SAMPLE_TOGGL_ID,
-    productName: TOGGL_SAMPLE.productName,
-    version: 1,
-    status: 'complete',
-    overall: TOGGL_SAMPLE.overall,
-    updatedAt: TOGGL_SAMPLE.createdAt,
-    createdAt: TOGGL_SAMPLE.createdAt,
-    thumb: TOGGL_THUMB,
-    screenCount: TOGGL_SAMPLE.screenCount,
-    isSample: true,
-  }
-  return [toggl, ...getSamples().map(summarize)]
+  return getSamples().map(summarize)
 }
 
 export async function getAudit(id: string): Promise<Audit | undefined> {

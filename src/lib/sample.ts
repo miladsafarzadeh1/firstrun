@@ -5,27 +5,8 @@ const mk = (id: string, svg: string): Screen => ({ id, dataUrl: S.toDataUrl(svg)
 
 export const SAMPLE_V1_ID = 'sample-taskloom-v1'
 export const SAMPLE_V2_ID = 'sample-taskloom-v2'
-/** A real audit of Toggl's public sign-up flow. Its 30 screenshots load on demand from public/samples/. */
-export const SAMPLE_TOGGL_ID = 'sample-toggl-v1'
-
-let togglPromise: Promise<Audit | undefined> | null = null
-function loadToggl(): Promise<Audit | undefined> {
-  if (!togglPromise) {
-    const base = (import.meta.env?.BASE_URL as string | undefined) || '/'
-    togglPromise = fetch(`${base}samples/toggl-v1.json`)
-      .then((r) => (r.ok ? (r.json() as Promise<Audit>) : undefined))
-      .then((a) => (a ? { ...a, id: SAMPLE_TOGGL_ID, isSample: true } : undefined))
-      .catch(() => {
-        togglPromise = null
-        return undefined
-      })
-  }
-  return togglPromise
-}
-
 /** Any sample, including ones whose data loads on demand. */
 export function loadSample(id: string): Promise<Audit | undefined> {
-  if (id === SAMPLE_TOGGL_ID) return loadToggl()
   return Promise.resolve(getSample(id))
 }
 

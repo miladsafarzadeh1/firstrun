@@ -1,13 +1,9 @@
-import { Lane, LaneLegend } from '../components/Lane'
 import { FindingCard } from '../components/report/FindingCard'
 import { ExperimentCard } from '../components/report/ExperimentCard'
-import { HeroReport } from '../components/HeroReport'
-import { Icon } from '../components/ui'
+import { HeroTrack } from '../components/HeroTrack'
+import { Icon, ScoreSeg } from '../components/ui'
 import { DIMENSIONS } from '../lib/rubric'
-import { getSample, SAMPLE_TOGGL_ID, SAMPLE_V1_ID } from '../lib/sample'
-import { TOGGL_SAMPLE as T } from '../lib/sampleToggl'
-import { scoreBand } from '../lib/rubric'
-import { flowStats, formatDuration } from '../lib/pipeline'
+import { getSample, SAMPLE_V1_ID } from '../lib/sample'
 import { analyzeFunnel, pct } from '../lib/funnel'
 import { LibraryCard, useLibraryIndex } from './Library'
 import './landing.css'
@@ -16,7 +12,6 @@ export function Landing() {
   const sample = getSample(SAMPLE_V1_ID)!
   const library = useLibraryIndex()
   const r = sample.result!
-  const stats = flowStats(sample.steps)
   const fa = sample.funnel ? analyzeFunnel(sample.steps, r, sample.funnel) : null
   // One of each verdict, in flow order: the honest version of "how accurate is it".
   const teaserRows = fa
@@ -29,115 +24,31 @@ export function Landing() {
   return (
     <div className="landing">
       <section className="page hero">
-        <div className="hero-top">
-        <div className="hero-copy">
-          <h1>Find what stands between new users and their first win.</h1>
+        <h1 className="hero-h">Find what stands between new users and their first win.</h1>
+        <div className="hero-row">
           <p className="lead">
             Upload screenshots or a recording of your sign-up flow. Get a scored friction map, findings tied to exact screens, and the
             experiments to run next.
           </p>
-          <div className="row hero-ctas">
-            <a className="btn btn-cta btn-lg" href="#/new">
-              <Icon name="plus" size={18} />
-              Audit your onboarding, free
-            </a>
-            <a className="btn btn-lg" href={`#/audit/${SAMPLE_TOGGL_ID}`}>
-              See a real audit: Toggl
-            </a>
-          </div>
-          <p className="hero-alt small">
-            Runs on your own Claude plan. No API key needed.{' '}
-            <a href="#/new">See how →</a>
-          </p>
-          <p className="hero-cred small muted">
-            Built by{' '}
-            <a href="https://milaad.net" target="_blank" rel="noreferrer">
-              Milad Safarzadeh
-            </a>
-            , ex-Toggl Track, where he worked on activation. Free. Your screens never touch a FirstRun server.
-          </p>
-        </div>
-        <div className="hero-side">
-          <HeroReport audit={sample} />
-        </div>
-        </div>
-
-        <a className="hero-demo panel" href={`#/audit/${SAMPLE_V1_ID}`} aria-label="Open the Taskloom sample audit">
-          <div className="spread" style={{ marginBottom: 18 }}>
-            <div>
-              <h3 style={{ fontSize: '1.05rem' }}>The whole flow, from sign-up to first value</h3>
-              <p className="small muted">Every step of the Taskloom sample, coloured by friction. Select it to open the full report.</p>
-            </div>
-          </div>
-          <Lane steps={sample.steps} screens={sample.screens} friction={r.friction} compact />
-          <div className="stats" style={{ marginTop: 18 }}>
-            <div className="stat">
-              <b>{stats.stepsToValue}</b>
-              <span>steps to first value</span>
-            </div>
-            <div className="stat">
-              <b>{formatDuration(stats.secondsToValue)}</b>
-              <span>estimated time to value</span>
-            </div>
-            <div className="stat">
-              <b>{stats.fieldsToValue}</b>
-              <span>fields before value</span>
-            </div>
-            <div className="stat">
-              <b>{r.findings.filter((f) => f.severity === 'high').length}</b>
-              <span>high-severity findings</span>
-            </div>
-          </div>
-          <div style={{ marginTop: 14 }}>
-            <LaneLegend />
-          </div>
-        </a>
-      </section>
-
-      <section className="page band" id="toggl">
-        <div className="case">
-          <div className="case-text">
-            <h2>A real audit: Toggl's new sign-up</h2>
-            <p className="muted" style={{ marginTop: 10 }}>
-              Toggl's new all-in-one app, signed up for as a brand-new user on 6 December 2026 and audited with the free Claude path.{' '}
-              {T.screenCount} screens, {T.totalSteps} steps, {T.findings} findings, {T.experiments} experiments.
-            </p>
-            <div className="case-score">
-              <b className={`num tone-${scoreBand(T.overall).tone}`}>{T.overall}</b>
-              <span className="small">
-                <b>{scoreBand(T.overall).label}</b>
-                <span className="muted"> out of 100 · first value at step {T.stepsToValue}, after ~{formatDuration(T.secondsToValue)}</span>
-              </span>
-            </div>
-            <p className="case-headline">{T.headline}</p>
-            <ul className="case-findings">
-              {T.topFindings.map((f) => (
-                <li key={f.id}>
-                  <span className={`tag tag-${f.severity}`}>{f.severity}</span>
-                  <span>{f.title}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="small" style={{ marginTop: 14 }}>
-              <span className="muted">Start here: </span>
-              <b>{T.startHere.title}</b> <span className="muted num">· {T.startHere.ice}/10 ICE</span>
-            </p>
-            <div className="row" style={{ marginTop: 22 }}>
-              <a className="btn btn-primary" href={`#/audit/${SAMPLE_TOGGL_ID}`}>
-                Read the Toggl audit
+          <div className="hero-act">
+            <div className="row hero-ctas">
+              <a className="btn btn-cta btn-lg" href="#/new">
+                <Icon name="plus" size={18} />
+                Audit your onboarding, free
+              </a>
+              <a className="btn btn-lg" href={`#/audit/${SAMPLE_V1_ID}`}>
+                Open the sample
               </a>
             </div>
+            <p className="small muted">
+              Runs on your own Claude plan. No API key, no account. <a href="#how">How it works</a>
+            </p>
           </div>
-          <a className="case-shot" href={`#/audit/${SAMPLE_TOGGL_ID}`} aria-label="Open the Toggl audit">
-            <img src={`${import.meta.env.BASE_URL}samples/toggl-cover.jpg`} alt="Toggl's Reports page showing 0h and 'No logged time' while the first timer is running" loading="lazy" width={1200} height={657} />
-            <span className="case-cap small">
-              <b>F1 · high.</b> The checklist sends new users to Reports, which shows 0h and "No logged time" while their first timer runs.
-            </span>
-          </a>
         </div>
+        <HeroTrack audit={sample} />
       </section>
 
-      <section className="page band">
+      <section className="page band" id="how">
         <div className="section-head">
           <h2>How an audit works</h2>
         </div>
@@ -255,17 +166,26 @@ export function Landing() {
             <h2>The FirstRun activation framework</h2>
             <p className="muted" style={{ marginTop: 8 }}>
               Ten questions every onboarding has to answer. Each is scored 0–3 against written anchors, so scores mean the same thing from one
-              audit to the next.
+              audit to the next. The meters show how the Taskloom sample scored.
             </p>
           </div>
         </div>
-        <dl className="framework">
-          {DIMENSIONS.map((d) => (
-            <div key={d.id}>
-              <dt>{d.name}</dt>
-              <dd className="muted">{d.question}</dd>
-            </div>
-          ))}
+        <dl className="framework framework-scored">
+          {DIMENSIONS.map((d) => {
+            const sc = r.scores.find((x) => x.dimension === d.id)?.score ?? 0
+            return (
+              <div key={d.id}>
+                <dt>
+                  {d.name}
+                  <span className="fw-score">
+                    <ScoreSeg score={sc} />
+                    <small className="num muted">{sc}/3</small>
+                  </span>
+                </dt>
+                <dd className="muted">{d.question}</dd>
+              </div>
+            )
+          })}
         </dl>
       </section>
 
@@ -333,8 +253,8 @@ export function Landing() {
         </dl>
       </section>
 
-      <section className="page band">
-        <div className="section-head">
+      <section className="page band faq-band">
+        <div className="faq-side">
           <h2>Questions</h2>
         </div>
         <div className="faq">
@@ -406,13 +326,20 @@ export function Landing() {
 
       <section className="page band closing">
         <h2>Audit your onboarding before your next sprint planning.</h2>
+        <p className="muted" style={{ marginTop: 12, maxWidth: '60ch' }}>
+          Built by{' '}
+          <a href="https://milaad.net" target="_blank" rel="noreferrer">
+            Milad Safarzadeh
+          </a>
+          , a product designer who worked on activation at Toggl Track. Free, and your screens never touch a FirstRun server.
+        </p>
         <div className="row" style={{ marginTop: 20 }}>
           <a className="btn btn-cta btn-lg" href="#/new">
             <Icon name="plus" size={18} />
             Audit your onboarding
           </a>
-          <a className="btn btn-lg btn-ghost" href={`#/audit/${SAMPLE_TOGGL_ID}`}>
-            Read the Toggl audit first
+          <a className="btn btn-lg btn-ghost" href={`#/audit/${SAMPLE_V1_ID}`}>
+            See the sample first
           </a>
         </div>
       </section>

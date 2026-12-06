@@ -92,7 +92,7 @@ export function Landing() {
             </p>
           </div>
         </div>
-        <div className="evidence-demo">
+        <div className="evidence-demo tray">
           <FindingCard finding={r.findings[0]} readOnly />
           <ExperimentCard experiment={r.experiments[0]} />
         </div>
@@ -224,7 +224,7 @@ export function Landing() {
             </p>
           </div>
         </div>
-        <dl className="framework">
+        <dl className="framework framework-4">
           <div>
             <dt>Give it its own key</dt>
             <dd className="muted">
@@ -326,6 +326,8 @@ export function Landing() {
       </section>
 
       <section className="page band closing">
+        <div className="closing-panel">
+        <div>
         <h2>Audit your onboarding before your next sprint planning.</h2>
         <p className="muted" style={{ marginTop: 12, maxWidth: '60ch' }}>
           Built by{' '}
@@ -334,14 +336,16 @@ export function Landing() {
           </a>
           , a product designer who worked on activation at Toggl Track. Free, and your screens never touch a FirstRun server.
         </p>
-        <div className="row" style={{ marginTop: 20 }}>
+        </div>
+        <div className="row closing-ctas">
           <a className="btn btn-cta btn-lg" href="#/new">
             <Icon name="plus" size={18} />
             Audit your onboarding
           </a>
-          <a className="btn btn-lg btn-ghost" href={`#/audit/${SAMPLE_V1_ID}`}>
+          <a className="btn btn-lg" href={`#/audit/${SAMPLE_V1_ID}`}>
             See the sample first
           </a>
+        </div>
         </div>
       </section>
     </div>

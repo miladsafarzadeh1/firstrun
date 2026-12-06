@@ -109,6 +109,7 @@ export function stepsText(steps: Step[]) {
 
 export interface RawMap {
   context: {
+    productName?: string
     productSummary: string
     productType: Inferred
     persona: Inferred
@@ -191,6 +192,8 @@ export function normalizeMap(audit: Audit, raw: RawMap): Pick<Audit, 'context' |
   fill('persona', c.persona)
   fill('activationEvent', c.activationEvent)
   fill('platform', c.platform)
+  const seen = typeof c.productName === 'string' ? c.productName.replace(/\s+/g, ' ').trim() : ''
+  if (!ctx.productName.trim() && seen && seen.length <= 60 && !/^(unknown|n\/a|none|not visible|untitled)/i.test(seen)) ctx.productName = seen
 
   return {
     context: ctx,

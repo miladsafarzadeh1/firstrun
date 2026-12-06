@@ -25,6 +25,7 @@ const rubricText = DIMENSIONS.map(
 const SCHEMA = `{
   "firstrun": 1,
   "context": {
+    "productName": "the product's name as shown on screen (logo or brand), or empty if not visible",
     "productSummary": "one sentence",
     "productType": "string",
     "persona": "string",
@@ -217,7 +218,7 @@ type ChatFinding = RawScore['findings'][number] & { id?: string }
 
 interface ChatResult {
   firstrun?: number
-  context?: Partial<Record<'productSummary' | 'productType' | 'persona' | 'activationEvent' | 'platform', string>>
+  context?: Partial<Record<'productName' | 'productSummary' | 'productType' | 'persona' | 'activationEvent' | 'platform', string>>
   steps?: RawMap['steps']
   audit?: Omit<RawScore, 'findings'> & { findings?: ChatFinding[] }
   plan?: RawPlan
@@ -290,7 +291,8 @@ export function buildAuditFromChat(opts: {
     parentId: opts.parent?.id,
     source: 'claude-chat',
     status: 'complete',
-    context: { ...opts.context, productName: opts.context.productName.trim() || 'Untitled product' },
+    // The user's name wins; otherwise the name Claude read off the screens.
+    context: { ...opts.context, productName: opts.context.productName.trim() || cleanName(data.context?.productName) || 'Untitled product' },
     screens: opts.screens,
     steps: [],
     feedback: {},
@@ -413,4 +415,10 @@ export function applyChatUpdate(opts: { text: string; audit: Audit; parent?: Aud
     status: 'complete',
   }
   return { audit: updated, warnings: out.warnings.filter((w) => !w.startsWith('Claude referred to S')) }
+}
+
+/** A product name read off the screens: short, single-line, or nothing. */
+function cleanName(v: unknown): string {
+  const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
+  return s.length > 0 && s.length <= 60 && !/^(unknown|n\/a|none|not visible|untitled)/i.test(s) ? s : ''
 }

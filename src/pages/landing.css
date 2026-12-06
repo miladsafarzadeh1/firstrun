@@ -78,6 +78,11 @@
   line-height: 1;
   letter-spacing: -0.04em;
 }
+.track-scroll,
+.track-course {
+  /* Contain the visually-hidden labels, so they can't widen the page on phones. */
+  position: relative;
+}
 .track-course {
   --gap: 8px;
 }

@@ -42,6 +42,7 @@ export const MAP_TOOL: ToolDef = {
       context: {
         type: 'object',
         properties: {
+          productName: { type: 'string', description: "The product's name as shown on screen (logo or brand). Empty if not visible." },
           productSummary: { type: 'string', description: 'One sentence: what the product does, as seen in the flow.' },
           productType: inferred,
           persona: inferred,

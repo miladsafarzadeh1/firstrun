@@ -35,14 +35,15 @@ export function Landing() {
           <div className="row hero-ctas">
             <a className="btn btn-cta btn-lg" href="#/new">
               <Icon name="plus" size={18} />
-              Audit your onboarding
+              Audit your onboarding, free
             </a>
             <a className="btn btn-lg" href={`#/audit/${SAMPLE_V1_ID}`}>
               Open the sample audit
             </a>
           </div>
           <p className="hero-alt small">
-            <a href="#/new">No API key? Run it in your own Claude chat →</a>
+            Runs on your own Claude plan. No API key needed.{' '}
+            <a href="#/new">See how →</a>
           </p>
           <p className="hero-cred small muted">
             Built by{' '}
@@ -200,23 +201,23 @@ export function Landing() {
       <section className="page band">
         <div className="privacy-grid">
           <div>
-            <h2>Your key, your browser</h2>
+            <h2>Your Claude, your browser</h2>
             <p className="muted" style={{ marginTop: 10 }}>
-              FirstRun has no server and no accounts. It is a web page that talks to Claude using your own Anthropic API key, so you see and
-              control every cent of usage.
+              FirstRun has no server and no accounts. The audit runs on your own Claude plan, in your own chat. If you have a Claude Platform
+              API key, FirstRun can also call Claude directly from this page.
             </p>
           </div>
           <ul className="facts">
             <li>
-              <b>Screens go one place.</b> Your screenshots travel from your browser straight to Anthropic's API. Nothing passes through
-              FirstRun.
+              <b>Screens go one place.</b> To your own Claude chat, or with a key, straight from your browser to Anthropic's API. Nothing
+              passes through FirstRun.
             </li>
             <li>
               <b>Audits stay on this device.</b> Reports are saved in your browser's storage. Export them as Markdown, PDF or a file you can
               import elsewhere.
             </li>
             <li>
-              <b>Your key is yours.</b> It is stored only in this browser, and you can choose to clear it when the tab closes.
+              <b>No key required.</b> If you add one, it is stored only in this browser, and you can choose to clear it when the tab closes.
             </li>
           </ul>
         </div>
@@ -244,16 +245,17 @@ export function Landing() {
           <details>
             <summary>What does it cost?</summary>
             <p className="muted">
-              FirstRun is free. You pay Anthropic directly for API usage. With Claude Sonnet 5.5, a typical audit of 10 to 25 screens costs
-              about $0.15 to $0.40. Each audit shows an estimate before you run it and the actual token count after.
+              FirstRun is free. By default the audit runs in your own Claude chat and uses your Claude plan's usage, like any other chat. If
+              you use a Claude Platform API key instead, Anthropic bills it directly: a typical audit of 10 to 25 screens costs about $0.15
+              to $0.40 with Claude Sonnet 5.5.
             </p>
           </details>
           <details>
-            <summary>I don't have an API key. Can I still use it?</summary>
+            <summary>Do I need an API key?</summary>
             <p className="muted">
-              Yes. Upload your screens, choose "Run it in Claude instead", and FirstRun gives you the numbered screens and a prompt with the
-              full framework. Run it in your own Claude chat, paste the reply back, and you get the same report, friction map and funnel
-              overlay. Your screens go to Claude under your own account; nothing passes through FirstRun.
+              No. Upload your screens and FirstRun gives you one PDF with the instructions and your screens. Drop it into a Claude chat,
+              paste the JSON it returns back into FirstRun, and you get the full report, friction map and funnel check. A Claude Platform API
+              key is optional: it runs the audit right here and lets you re-evaluate findings in place.
             </p>
           </details>
           <details>

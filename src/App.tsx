@@ -64,7 +64,7 @@ export default function App() {
               <span className={`key-ico ${hasKey || mock ? 'has-key' : ''}`} aria-hidden>
                 <Icon name="key" size={15} />
               </span>
-              <span className="hide-sm">{hasKey || mock ? 'Settings' : 'Add API key'}</span>
+              <span className="hide-sm">Settings</span>
               <span className="sr-only">{hasKey ? '(API key saved)' : '(no API key)'}</span>
             </a>
             <ThemeToggle />

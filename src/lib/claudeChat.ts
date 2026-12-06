@@ -100,9 +100,12 @@ export function buildClaudePrompt(opts: {
   /** Screens taken from a recording carry a timestamp; listed so Claude can line them up with the video. */
   screens?: Pick<Screen, 'timestamp'>[]
   recordingCount?: number
+  /** 'pdf': the prompt and screens travel together in one audit-pack PDF. 'images': screens are attached as files. */
+  mode?: 'pdf' | 'images'
 }): string {
   const n = opts.screenCount
-  const rec = opts.recordingCount || 0
+  const pdf = opts.mode === 'pdf'
+  const rec = pdf ? 0 : opts.recordingCount || 0
   const stamps = (opts.screens || [])
     .map((s, i) => (s.timestamp !== undefined ? `S${i + 1} at ${formatTime(s.timestamp)}` : ''))
     .filter(Boolean)
@@ -115,11 +118,15 @@ export function buildClaudePrompt(opts: {
       prior.findings.map((f) => `- ${f.id}: ${f.title} — ${f.evidence}`).join('\n') +
       '\n'
     : ''
+  const stampsBlock = pdf && stamps.length ? `\nScreens taken from a screen recording, with their time in it: ${stamps.join(', ')}.\n` : ''
+  const intro = pdf
+    ? `This PDF is a FirstRun audit pack. These first pages are your instructions. After them come ${n} screenshots of an onboarding flow, one per page, in the order a new user sees them. Each screenshot page is labelled at the top: S1, S2, and so on up to S${n}. Use those labels as the screen IDs. If you can't see ${n} labelled screenshot pages, stop and tell me before doing anything else.`
+    : `I have attached ${n} screenshots of an onboarding flow, in the order a new user sees them. The first attachment is S1, the second S2, and so on up to S${n} (the file names start with S1, S2… too). If you received fewer than ${n} images, stop and tell me before doing anything else.`
 
   return `You are running a FirstRun activation audit. FirstRun is a free onboarding-audit tool; this prompt carries its framework so the audit can run in this chat. Act as a senior growth product designer who has run hundreds of onboarding experiments.
 
-I have attached ${n} screenshots of an onboarding flow, in the order a new user sees them. The first attachment is S1, the second S2, and so on up to S${n} (the file names start with S1, S2… too). If you received fewer than ${n} images, stop and tell me before doing anything else.
-
+${intro}
+${stampsBlock}
 ${contextText(opts.context, 'PRODUCT CONTEXT (from me; may be partial)')}
 ${recordingBlock}${priorBlock}
 Work in three stages, in order.

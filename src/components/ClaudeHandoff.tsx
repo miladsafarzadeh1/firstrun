@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Audit, AuditContext, Screen } from '../lib/types'
 import { buildAuditFromChat, buildClaudePrompt, CLAUDE_NEW_CHAT_URL, ImportError, screensZip } from '../lib/claudeChat'
+import { buildAuditPack } from '../lib/auditPack'
 import { saveAudit } from '../lib/storage'
 import { navigate } from '../lib/hooks'
 import { slug } from '../lib/export'
@@ -18,8 +19,9 @@ interface Props {
 }
 
 /**
- * "No key? Run it in Claude." Three steps: download numbered screens, copy the prompt
- * into a Claude chat, paste the reply back. Nothing passes through a FirstRun server.
+ * "Audit free with your Claude account." Download one PDF (instructions + labelled screens),
+ * drop it into a Claude chat, bring the JSON back. Runs on the user's own Claude plan;
+ * nothing passes through a FirstRun server. A zip + copied prompt remains as an alternative.
  */
 export function ClaudeHandoff({ open, onClose, screens, context, parent, recordings = [] }: Props) {
   const [reply, setReply] = useState('')
@@ -28,6 +30,8 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState({ zip: false, prompt: false })
   const [zipping, setZipping] = useState<number | null>(null)
+  const [packing, setPacking] = useState<number | null>(null)
+  const [dragOver, setDragOver] = useState(false)
   const rec = recordings.length
   const recBytes = recordings.reduce((a, f) => a + f.size, 0)
 
@@ -55,16 +59,7 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
     } finally {
       setZipping(null)
     }
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `firstrun-${slug(context.productName)}-screens.zip`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    // Large recordings take a moment to hand over to the download; keep the URL alive.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    setDone((d) => ({ ...d, zip: true }))
+    saveBlob(blob, `firstrun-${slug(context.productName || 'audit')}-screens.zip`)
     track('Claude screens downloaded', { screens: bucket(n), withRecording: rec > 0 })
   }
 
@@ -92,73 +87,85 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
     }
   }
 
+  async function downloadPack() {
+    setPacking(0)
+    try {
+      const pdfPrompt = buildClaudePrompt({ screenCount: n, context, prior: parent, screens, mode: 'pdf' })
+      const blob = await buildAuditPack({ prompt: pdfPrompt, screens, productName: context.productName || 'Untitled', onProgress: setPacking })
+      saveBlob(blob, `firstrun-${slug(context.productName || 'audit')}-audit-pack.pdf`)
+      setDone((d) => ({ ...d, zip: true }))
+      track('Claude pack downloaded', { screens: bucket(n), withPrior: !!parent })
+    } catch (e) {
+      toast(e instanceof Error ? `Could not build the PDF: ${e.message}` : 'Could not build the PDF')
+    } finally {
+      setPacking(null)
+    }
+  }
+
+  async function readResultFile(file?: File | null) {
+    if (!file) return
+    if (file.size > 5_000_000) {
+      setError('That file is too large to be a FirstRun result.')
+      return
+    }
+    setReply(await file.text())
+    setError(null)
+    setPending(null)
+  }
+
   return (
-    <Modal open={open} onClose={close} label="Run this audit in Claude" className="modal-roomy">
+    <Modal open={open} onClose={close} label="Audit free with your Claude account" className="modal-roomy">
       <div className="handoff">
         <header className="modal-head">
-          <h3>Run this audit in Claude</h3>
+          <h3>Audit free with your Claude account</h3>
           <p className="muted">
-            No API key needed. You run the FirstRun framework in your own Claude chat, then paste the result back here to get the full
-            report: friction map, experiments, version compare and funnel overlay. Your screens go to Claude under your own account, the
-            same as any chat. Nothing passes through FirstRun.
+            Runs on your own Claude plan, with no API key. You drop one file into a Claude chat and bring the result back here for the full
+            report: friction map, experiments, version compare and funnel check. Your screens go to Claude under your own account. Nothing
+            passes through FirstRun.
           </p>
         </header>
 
         <ol className="handoff-steps">
           <li className={done.zip ? 'is-done' : ''}>
             <div>
-              <h4>
-                Download your {n} screens{rec ? (rec > 1 ? ` and ${rec} recordings` : ' and the recording') : ''}, numbered
-              </h4>
+              <h4>Download your audit pack</h4>
               <p className="small muted">
-                Unzip and attach the screens to a new chat in order, S1 to S{n}. If Claude won't take them all in one message, send them
-                across two messages before the prompt.
-                {rec > 0 && (
-                  <>
-                    {' '}
-                    The recording{rec > 1 ? 's are' : ' is'} in the zip too ({formatBytes(recBytes)}). Attach {rec > 1 ? 'them' : 'it'} as
-                    well if your chat accepts video; the screens alone are enough for the audit.
-                  </>
-                )}
+                One PDF with the instructions and your {n} screens, labelled S1 to S{n}.
               </p>
             </div>
-            <button className="btn btn-sm" onClick={downloadZip} disabled={!n || zipping !== null}>
-              {zipping !== null ? `Preparing zip… ${Math.round(zipping * 100)}%` : 'Download (.zip)'}
+            <button className="btn btn-sm btn-primary" onClick={downloadPack} disabled={!n || packing !== null}>
+              {packing !== null ? `Building PDF… ${Math.round(packing * 100)}%` : 'Download audit pack (.pdf)'}
             </button>
           </li>
 
           <li className={done.prompt ? 'is-done' : ''}>
             <div>
-              <h4>Copy the prompt and open Claude</h4>
-              <p className="small muted">Paste it in the same message as the screens.</p>
-              <details className="prompt-preview">
-                <summary className="small">See the prompt</summary>
-                <pre>{prompt}</pre>
-              </details>
+              <h4>Drop it into a new Claude chat and send</h4>
+              <p className="small muted">
+                Drag the PDF into the chat. If Claude needs a message, type <b>Run this audit</b>. Claude takes a minute or two and ends with
+                a JSON block.
+              </p>
             </div>
-            <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-              <button
-                className="btn btn-sm btn-primary"
-                onClick={() => {
-                  copyText(prompt, 'Prompt copied')
-                  setDone((d) => ({ ...d, prompt: true }))
-                  track('Claude prompt copied', { screens: bucket(n), withPrior: !!parent })
-                }}
-              >
-                Copy prompt
-              </button>
-              <a className="btn btn-sm" href={CLAUDE_NEW_CHAT_URL} target="_blank" rel="noreferrer" onClick={() => track('Claude opened')}>
-                Open Claude ↗
-              </a>
-            </div>
+            <a
+              className="btn btn-sm"
+              href={CLAUDE_NEW_CHAT_URL}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => {
+                setDone((d) => ({ ...d, prompt: true }))
+                track('Claude opened')
+              }}
+            >
+              Open Claude ↗
+            </a>
           </li>
 
           <li>
             <div style={{ width: '100%' }}>
-              <h4>Paste Claude's reply</h4>
-              <p className="small muted">The whole reply is fine. FirstRun reads the JSON block at the end.</p>
+              <h4>Bring the result back</h4>
+              <p className="small muted">Click Copy on Claude's JSON block and paste it here. The whole reply works too, or drop a .json file.</p>
               <textarea
-                className="textarea mono"
+                className={`textarea mono ${dragOver ? 'is-drop' : ''}`}
                 style={{ marginTop: 12, minHeight: 150 }}
                 value={reply}
                 onChange={(e) => {
@@ -166,12 +173,63 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
                   setError(null)
                   setPending(null)
                 }}
-                placeholder={'…Claude\'s summary…\n\n```json\n{ "firstrun": 1, "steps": [ … ] }\n```'}
-                aria-label="Claude's reply"
+                onDragOver={(e) => {
+                  if (e.dataTransfer.types.includes('Files')) {
+                    e.preventDefault()
+                    setDragOver(true)
+                  }
+                }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => {
+                  if (!e.dataTransfer.files.length) return
+                  e.preventDefault()
+                  setDragOver(false)
+                  readResultFile(e.dataTransfer.files[0])
+                }}
+                placeholder={'Paste the JSON here, or drop firstrun-result.json\n\n{ "firstrun": 1, "steps": [ … ] }'}
+                aria-label="Claude's result"
               />
+              <label className="small file-pick">
+                <input
+                  type="file"
+                  className="visually-hidden"
+                  accept=".json,.txt,.md,application/json,text/plain"
+                  onChange={(e) => {
+                    readResultFile(e.target.files?.[0])
+                    e.target.value = ''
+                  }}
+                />
+                <span className="linklike">Choose a .json file instead</span>
+              </label>
             </div>
           </li>
         </ol>
+
+        <details className="handoff-more">
+          <summary className="small">Prefer attaching images one by one?</summary>
+          <div className="row" style={{ gap: 8, marginTop: 12 }}>
+            <button className="btn btn-sm" onClick={downloadZip} disabled={!n || zipping !== null}>
+              {zipping !== null ? `Preparing zip… ${Math.round(zipping * 100)}%` : `Download screens${rec ? ' and recording' : ''} (.zip)`}
+            </button>
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                copyText(prompt, 'Prompt copied')
+                track('Claude prompt copied', { screens: bucket(n), withPrior: !!parent })
+              }}
+            >
+              Copy prompt
+            </button>
+          </div>
+          <p className="tiny muted" style={{ marginTop: 10 }}>
+            Unzip and attach the screens in order, S1 to S{n}, then paste the prompt. Claude chats take up to 20 files, so the PDF is easier
+            for long flows.{rec > 0 ? ` The recording (${formatBytes(recBytes)}) is in the zip for your records; Claude chats don't read video.` : ''}
+          </p>
+          <details className="prompt-preview">
+            <summary className="small">See the prompt</summary>
+            <pre>{prompt}</pre>
+          </details>
+        </details>
 
         {error && <div className="callout callout-error small handoff-msg">{error}</div>}
 
@@ -188,13 +246,13 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
                 Open the report anyway
               </button>
               <button className="btn btn-sm btn-ghost" onClick={() => setPending(null)}>
-                Fix the reply first
+                Fix the result first
               </button>
             </div>
           </div>
         ) : (
           <div className="spread modal-foot">
-            <span className="small muted">The report is saved in this browser, like every FirstRun audit.</span>
+            <span className="small muted">Uses your Claude plan's usage. The report is saved in this browser.</span>
             <button className="btn btn-primary" disabled={!reply.trim() || busy} onClick={importReply}>
               Build my report
             </button>
@@ -203,6 +261,17 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
       </div>
     </Modal>
   )
+}
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 function formatBytes(b: number) {

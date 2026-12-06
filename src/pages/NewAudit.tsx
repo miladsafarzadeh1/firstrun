@@ -454,33 +454,75 @@ export function NewAudit({ fromId }: { fromId?: string }) {
             <dl>
               <dt>Screens</dt>
               <dd>{screens.length}</dd>
-              <dt>Model</dt>
-              <dd>{modelInfo(model).label}</dd>
-              <dt>Estimated tokens</dt>
-              <dd>{screens.length ? `~${Math.round((est.inputTokens + est.outputTokens) / 1000)}k` : '—'}</dd>
-              <dt>Estimated cost</dt>
-              <dd>{mock ? 'Free (mock mode)' : screens.length ? `~$${est.cost.toFixed(2)}` : '—'}</dd>
+              {hasKey || mock ? (
+                <>
+                  <dt>Model</dt>
+                  <dd>{modelInfo(model).label}</dd>
+                  <dt>Estimated tokens</dt>
+                  <dd>{screens.length ? `~${Math.round((est.inputTokens + est.outputTokens) / 1000)}k` : '—'}</dd>
+                  <dt>Estimated cost</dt>
+                  <dd>{mock ? 'Free (mock mode)' : screens.length ? `~$${est.cost.toFixed(2)}` : '—'}</dd>
+                </>
+              ) : (
+                <>
+                  <dt>Runs on</dt>
+                  <dd>Your Claude plan</dd>
+                  <dt>Cost</dt>
+                  <dd>Free, no API key</dd>
+                </>
+              )}
             </dl>
-            <p className="tiny muted" style={{ marginTop: 10 }}>
-              Billed by Anthropic to your API key. You can review the flow map before the main analysis runs.{' '}
-              <a href="#/settings">Change model</a>
-            </p>
-            <button className="btn btn-primary btn-lg" style={{ width: '100%', marginTop: 16 }} disabled={!canRun} onClick={() => run()}>
-              {submitting ? <Spinner /> : !hasKey && !mock ? 'Add API key and map the flow' : 'Map the flow'}
-            </button>
-            {!canRun && !busy && (
-              <p className="tiny muted" style={{ marginTop: 8 }}>
-                {screens.length < 2 ? 'Add at least 2 screens.' : !ctx.productName.trim() ? 'Add the product name.' : ''}
-              </p>
-            )}
-            {!hasKey && !mock && (
-              <div className="handoff-alt">
-                <span className="small">No API key?</span>
-                <button className="btn btn-sm" disabled={!canHandoff} onClick={() => openHandoff('sidebar')}>
-                  Run it in Claude instead
+
+            {hasKey || mock ? (
+              <>
+                <p className="tiny muted" style={{ marginTop: 10 }}>
+                  Billed by Anthropic to your API key. You can review the flow map before the main analysis runs.{' '}
+                  <a href="#/settings">Change model</a>
+                </p>
+                <button className="btn btn-primary btn-lg" style={{ width: '100%', marginTop: 16 }} disabled={!canRun} onClick={() => run()}>
+                  {submitting ? <Spinner /> : 'Map the flow'}
                 </button>
-                <span className="tiny muted">Use the same framework in your own Claude chat, then paste the result back for the full report.</span>
-              </div>
+                {!canRun && !busy && (
+                  <p className="tiny muted" style={{ marginTop: 8 }}>
+                    {screens.length < 2 ? 'Add at least 2 screens.' : !ctx.productName.trim() ? 'Add the product name.' : ''}
+                  </p>
+                )}
+                {!mock && (
+                  <p className="tiny muted" style={{ marginTop: 12 }}>
+                    Or{' '}
+                    <button className="linklike" disabled={!canHandoff} onClick={() => openHandoff('sidebar-secondary')}>
+                      run it in your Claude chat
+                    </button>{' '}
+                    on your plan instead.
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="tiny muted" style={{ marginTop: 10 }}>
+                  You get one PDF to drop into a Claude chat, then paste the result back here for the full report.
+                </p>
+                <button
+                  className="btn btn-primary btn-lg"
+                  style={{ width: '100%', marginTop: 16 }}
+                  disabled={!canHandoff}
+                  onClick={() => openHandoff('sidebar')}
+                >
+                  Audit free with your Claude account
+                </button>
+                {!canHandoff && !busy && (
+                  <p className="tiny muted" style={{ marginTop: 8 }}>
+                    Add at least 2 screens.
+                  </p>
+                )}
+                <p className="tiny muted" style={{ marginTop: 12 }}>
+                  Have a Claude Platform API key?{' '}
+                  <button className="linklike" disabled={!canRun} onClick={() => run()}>
+                    Run it here with your key
+                  </button>
+                  . Faster, and you can re-evaluate findings in place.
+                </p>
+              </>
             )}
           </div>
         </aside>
@@ -502,11 +544,11 @@ export function NewAudit({ fromId }: { fromId?: string }) {
             }}
           />
           <p className="small muted" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
-            Don't have a key?{' '}
+            No API credits? Most people use a Claude plan, not the API.{' '}
             <button className="linklike" onClick={() => openHandoff('key-modal')}>
-              Run this audit in a Claude chat instead
-            </button>
-            . You paste the result back here and get the same report.
+              Audit free with your Claude account
+            </button>{' '}
+            and get the same report.
           </p>
         </div>
       </Modal>

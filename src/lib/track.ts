@@ -29,6 +29,7 @@ export type TrackEvent =
   | 'Audit completed'
   | 'Audit failed'
   | 'Claude handoff opened'
+  | 'Claude pack downloaded'
   | 'Claude screens downloaded'
   | 'Claude prompt copied'
   | 'Claude opened'

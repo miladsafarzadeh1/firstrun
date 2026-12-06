@@ -1,6 +1,6 @@
 # FirstRun
 
-> FirstRun is a free, open web app that audits a product's onboarding for activation. You upload screenshots or a screen recording of a sign-up flow; FirstRun maps every step, scores the flow 0–100 against a ten-dimension activation framework with evidence tied to exact screens, and returns ranked experiments (ICE) with a tracking plan. It runs entirely in the browser with the user's own Anthropic API key, or the framework can be run in a regular Claude chat with no key. There is no FirstRun server and no account.
+> FirstRun is a free, open web app that audits a product's onboarding for activation. You upload screenshots or a screen recording of a sign-up flow; FirstRun maps every step, scores the flow 0–100 against a ten-dimension activation framework with evidence tied to exact screens, and returns ranked experiments (ICE) with a tracking plan. By default it runs on the user's own Claude plan: FirstRun builds one PDF (instructions plus labelled screens) to drop into a Claude chat, and the JSON reply is pasted back for the full report. Users with a Claude Platform API key can run it directly in the browser instead. There is no FirstRun server and no account.
 
 Made by Milad Safarzadeh (https://milaad.net), a senior product designer who worked on onboarding, activation and retention at Toggl Track.
 
@@ -29,7 +29,7 @@ Made by Milad Safarzadeh (https://milaad.net), a senior product designer who wor
 
 ## Privacy
 
-- Screens go from the browser straight to Anthropic's API with the user's key, or into the user's own Claude chat. Nothing passes through FirstRun.
+- Screens go into the user's own Claude chat, or with an API key straight from the browser to Anthropic's API. Nothing passes through FirstRun.
 - Audits are stored in the browser (IndexedDB) and can be exported as Markdown, PDF or JSON.
 - Funnel numbers never leave the browser.
 

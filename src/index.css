@@ -1127,6 +1127,13 @@ footer.site .inner {
 footer.site a {
   color: var(--ink);
 }
+footer.site .ph-badge {
+  display: inline-block;
+  line-height: 0;
+}
+footer.site .ph-badge img {
+  display: block;
+}
 footer.site .inner {
   align-items: center;
 }

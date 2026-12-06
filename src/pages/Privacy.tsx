@@ -51,7 +51,7 @@ export function Privacy() {
 
       <h3>Product Hunt badge</h3>
       <p>
-        Since FirstRun launched on Product Hunt, the home page shows Product Hunt's badge. The image loads from Product Hunt's servers, so
+        The home page and the footer show Product Hunt's badge for FirstRun's launch. The image loads from Product Hunt's servers, so
         they see your IP address. The request is sent without a referrer and carries nothing about your audits.
       </p>
 

@@ -26,7 +26,7 @@ export function Landing() {
     <div className="landing">
       <section className="page hero">
         <div className="hero-copy">
-          <ProductHuntBadge />
+          <ProductHuntBadge where="hero" />
           <h1 className="hero-h">Find what stands between new users and their first win.</h1>
           <p className="lead">
             Upload screenshots or a recording of your sign-up flow. Get a scored friction map, findings tied to exact screens, and the

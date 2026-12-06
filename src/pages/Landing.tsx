@@ -4,7 +4,9 @@ import { ExperimentCard } from '../components/report/ExperimentCard'
 import { HeroReport } from '../components/HeroReport'
 import { Icon } from '../components/ui'
 import { DIMENSIONS } from '../lib/rubric'
-import { getSample, SAMPLE_V1_ID } from '../lib/sample'
+import { getSample, SAMPLE_TOGGL_ID, SAMPLE_V1_ID } from '../lib/sample'
+import { TOGGL_SAMPLE as T } from '../lib/sampleToggl'
+import { scoreBand } from '../lib/rubric'
 import { flowStats, formatDuration } from '../lib/pipeline'
 import { analyzeFunnel, pct } from '../lib/funnel'
 import { LibraryCard, useLibraryIndex } from './Library'
@@ -39,8 +41,8 @@ export function Landing() {
               <Icon name="plus" size={18} />
               Audit your onboarding, free
             </a>
-            <a className="btn btn-lg" href={`#/audit/${SAMPLE_V1_ID}`}>
-              Open the sample audit
+            <a className="btn btn-lg" href={`#/audit/${SAMPLE_TOGGL_ID}`}>
+              See a real audit: Toggl
             </a>
           </div>
           <p className="hero-alt small">
@@ -90,6 +92,49 @@ export function Landing() {
             <LaneLegend />
           </div>
         </a>
+      </section>
+
+      <section className="page band" id="toggl">
+        <div className="case">
+          <div className="case-text">
+            <h2>A real audit: Toggl's new sign-up</h2>
+            <p className="muted" style={{ marginTop: 10 }}>
+              Toggl's new all-in-one app, signed up for as a brand-new user on 6 December 2026 and audited with the free Claude path.{' '}
+              {T.screenCount} screens, {T.totalSteps} steps, {T.findings} findings, {T.experiments} experiments.
+            </p>
+            <div className="case-score">
+              <b className={`num tone-${scoreBand(T.overall).tone}`}>{T.overall}</b>
+              <span className="small">
+                <b>{scoreBand(T.overall).label}</b>
+                <span className="muted"> out of 100 · first value at step {T.stepsToValue}, after ~{formatDuration(T.secondsToValue)}</span>
+              </span>
+            </div>
+            <p className="case-headline">{T.headline}</p>
+            <ul className="case-findings">
+              {T.topFindings.map((f) => (
+                <li key={f.id}>
+                  <span className={`tag tag-${f.severity}`}>{f.severity}</span>
+                  <span>{f.title}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="small" style={{ marginTop: 14 }}>
+              <span className="muted">Start here: </span>
+              <b>{T.startHere.title}</b> <span className="muted num">· {T.startHere.ice}/10 ICE</span>
+            </p>
+            <div className="row" style={{ marginTop: 22 }}>
+              <a className="btn btn-primary" href={`#/audit/${SAMPLE_TOGGL_ID}`}>
+                Read the Toggl audit
+              </a>
+            </div>
+          </div>
+          <a className="case-shot" href={`#/audit/${SAMPLE_TOGGL_ID}`} aria-label="Open the Toggl audit">
+            <img src={`${import.meta.env.BASE_URL}samples/toggl-cover.jpg`} alt="Toggl's Reports page showing 0h and 'No logged time' while the first timer is running" loading="lazy" width={1200} height={657} />
+            <span className="case-cap small">
+              <b>F1 · high.</b> The checklist sends new users to Reports, which shows 0h and "No logged time" while their first timer runs.
+            </span>
+          </a>
+        </div>
       </section>
 
       <section className="page band">
@@ -366,8 +411,8 @@ export function Landing() {
             <Icon name="plus" size={18} />
             Audit your onboarding
           </a>
-          <a className="btn btn-lg btn-ghost" href={`#/audit/${SAMPLE_V1_ID}`}>
-            See the sample first
+          <a className="btn btn-lg btn-ghost" href={`#/audit/${SAMPLE_TOGGL_ID}`}>
+            Read the Toggl audit first
           </a>
         </div>
       </section>

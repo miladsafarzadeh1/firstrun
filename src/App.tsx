@@ -21,7 +21,7 @@ export default function App() {
 
   useEffect(() => {
     pageview(window.location.hash)
-    if (first === 'audit' && second?.startsWith('sample-')) track('Sample opened', { version: second.endsWith('v2') ? 'v2' : 'v1' })
+    if (first === 'audit' && second?.startsWith('sample-')) track('Sample opened', { sample: second.replace(/^sample-/, '') })
   }, [route.path, first, second])
 
   let page
@@ -96,6 +96,7 @@ export default function App() {
           <span className="row" style={{ gap: 16 }}>
             <a href="#/privacy">Privacy</a>
             {!!library?.length && <a href="#/library">Library</a>}
+            <a href="#/audit/sample-toggl-v1">Toggl audit</a>
             <a href="#/audit/sample-taskloom-v1">Sample audit</a>
           </span>
         </div>

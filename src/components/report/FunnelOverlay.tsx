@@ -42,10 +42,17 @@ export function FunnelOverlay({ audit, onOpenFinding }: { audit: Audit; onOpenFi
         <div className="panel funnel-empty">
           <div>
             <h4>Check the predictions against your funnel</h4>
-            <p className="small muted" style={{ marginTop: 6 }}>
-              Copy step counts from PostHog, Mixpanel, Amplitude or a spreadsheet. You need at least two steps; more steps give a sharper
-              picture. Numbers stay in this browser.
-            </p>
+            {readOnly ? (
+              <p className="small muted" style={{ marginTop: 6 }}>
+                This audit has no real funnel numbers. In your own audits, paste step counts from PostHog, Mixpanel, Amplitude or a spreadsheet to
+                see where the predicted friction matches real drop-off. <a href="#/audit/sample-taskloom-v1">The Taskloom sample</a> shows how it looks.
+              </p>
+            ) : (
+              <p className="small muted" style={{ marginTop: 6 }}>
+                Copy step counts from PostHog, Mixpanel, Amplitude or a spreadsheet. You need at least two steps; more steps give a sharper
+                picture. Numbers stay in this browser.
+              </p>
+            )}
             {audit.funnel && !a && (
               <p className="small" style={{ marginTop: 8 }}>
                 The numbers saved so far aren't enough to compare. Add a count for at least two steps, starting above zero.

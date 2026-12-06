@@ -36,6 +36,7 @@ Made by Milad Safarzadeh (https://milaad.net), a senior product designer who wor
 ## Links
 
 - App: ./
+- Real audit of Toggl's public sign-up flow (December 2026, 30 screens): ./#/audit/sample-toggl-v1
 - Sample audit (fictional product, Taskloom): ./#/audit/sample-taskloom-v1
 - Privacy: ./#/privacy
 - Source: https://github.com/miladsafarzadeh1/firstrun

@@ -18,6 +18,7 @@ import { FunnelOverlay } from '../../components/report/FunnelOverlay'
 import { FindingRow } from '../../components/report/FindingRow'
 import { ClaudeFollowUp } from '../../components/ClaudeFollowUp'
 import { PublishToLibrary } from '../../components/PublishToLibrary'
+import { SAMPLE_TOGGL_ID } from '../../lib/sample'
 import { useSettings } from '../../lib/hooks'
 import { Icon, Menu, ScoreSeg, copyText, toast, Confidence } from '../../components/ui'
 import '../../components/report/report.css'
@@ -124,11 +125,21 @@ export function Report({ audit }: { audit: Audit }) {
           )}
         </div>
       ) : (
-        readOnly && (
+        readOnly &&
+        (audit.id === SAMPLE_TOGGL_ID ? (
+          <div className="callout callout-info no-print" style={{ marginBottom: 24 }}>
+            A real audit of Toggl's public sign-up flow, recorded on 6 December 2026 and run with FirstRun's free Claude-chat path by{' '}
+            <a href="https://milaad.net" target="_blank" rel="noreferrer">
+              Milad Safarzadeh
+            </a>
+            , ex-Toggl Track. Independent and AI-assisted: not a statement from Toggl. Personal details in the screenshots are blurred.{' '}
+            <a href="#/new">Audit your own onboarding</a>.
+          </div>
+        ) : (
           <div className="callout callout-info no-print" style={{ marginBottom: 24 }}>
             This is a sample report for Taskloom, a fictional product. <a href="#/new">Audit your own onboarding</a> to get one for your flow.
           </div>
-        )
+        ))
       )}
 
       <div className="spread" style={{ marginBottom: 28 }}>

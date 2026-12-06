@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useAuditList, navigate } from '../lib/hooks'
 import { deleteAudit, importAudit, listSamples } from '../lib/storage'
+import { SAMPLE_TOGGL_ID } from '../lib/sample'
 import { scoreBand } from '../lib/rubric'
 import type { AuditSummary } from '../lib/types'
 import { Icon, Spinner, toast } from '../components/ui'
@@ -92,7 +93,9 @@ export function Dashboard() {
         <div className="section-head">
           <div>
             <h3>Sample audits</h3>
-            <p className="small muted">A fictional product audited before and after its onboarding redesign. Open v2 to see what changed.</p>
+            <p className="small muted">
+              A real audit of Toggl's sign-up flow, and Taskloom, a fictional product audited before and after a redesign (open v2 to see what changed).
+            </p>
           </div>
         </div>
         <div className="audit-list">
@@ -148,7 +151,7 @@ function ProductGroup({ group }: { group: Group }) {
             {group.name}
           </a>
           <div className="row small muted" style={{ gap: 10, marginTop: 4 }}>
-            {latest.isSample && <span className="tag">Sample</span>}
+            {latest.isSample && <span className="tag">{latest.id === SAMPLE_TOGGL_ID ? 'Real product' : 'Sample'}</span>}
             <span>
               {versions.length} version{versions.length > 1 ? 's' : ''}
             </span>

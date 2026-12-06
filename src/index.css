@@ -1187,3 +1187,20 @@ footer.site a {
 .lane-compact {
   grid-auto-columns: minmax(84px, 1fr);
 }
+
+.lane-thumb {
+  position: relative;
+}
+.lane-rec {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}

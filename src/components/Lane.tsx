@@ -34,12 +34,18 @@ export function Lane({ steps, screens, friction, onSelect, compact }: Props) {
                 disabled={!onSelect}
                 title={f ? `${step.title}: ${f.reason}` : step.title}
               >
-                <div className="lane-thumb">{scr && <img src={scr.dataUrl} alt="" loading="lazy" />}</div>
+                <div className="lane-thumb">
+                  {scr && <img src={scr.dataUrl} alt="" loading="lazy" />}
+                  {scr?.timestamp !== undefined && !compact && (
+                    <span className="lane-rec" title="Time in the recording">
+                      {formatTime(scr.timestamp)}
+                    </span>
+                  )}
+                </div>
                 <div className={`lane-bar ${f?.level ?? ''}`} />
                 <div className="lane-meta">
                   <span>{step.id}</span>
                   {!compact && <span>{fmtClock(elapsed)}</span>}
-                  {scr?.timestamp !== undefined && !compact && <span>rec {formatTime(scr.timestamp)}</span>}
                 </div>
                 <div className="lane-title">{step.title}</div>
                 {isValue && (

@@ -41,6 +41,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
   const [busy, setBusy] = useState<{ label: string; progress?: number; cancellable?: boolean } | null>(null)
   const [drag, setDrag] = useState(false)
   const [keyOpen, setKeyOpen] = useState(false)
+  const nameRef = useRef<HTMLInputElement>(null)
   const [viewing, setViewing] = useState<string | null>(null)
   const [handoffOpen, setHandoffOpen] = useState(false)
   // Original recordings, kept only in memory so the Claude handoff zip can include them.
@@ -171,6 +172,25 @@ export function NewAudit({ fromId }: { fromId?: string }) {
   const canRun = screens.length >= 2 && ctx.productName.trim().length > 0 && !busy && !submitting
   const viewerScreens: Screen[] = screens.map((s, i) => ({ ...s, id: `S${i + 1}` }))
   const canHandoff = screens.length >= 2 && !busy && !submitting
+  // The "Run it here with your key" link: never a dead click. No key yet → ask for one
+  // (the audit starts as soon as it's saved, if the screens are ready). Key saved but
+  // something missing → say what, and point at it.
+  const runWithKey = () => {
+    if (!hasKey && !mock) {
+      setKeyOpen(true)
+      return
+    }
+    if (!canRun) {
+      if (screens.length < 2) toast('Add at least 2 screens first.')
+      else if (!ctx.productName.trim()) {
+        toast('Add the product name first.')
+        nameRef.current?.focus()
+      }
+      return
+    }
+    run()
+  }
+
   const openHandoff = (from: string) => {
     if (!canHandoff) return
     setKeyOpen(false)
@@ -392,7 +412,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
             <div className="panel stack">
               <label className="field">
                 <span className="label">Product name</span>
-                <input className="input" value={ctx.productName} onChange={(e) => set('productName', e.target.value)} placeholder="Acme Analytics" />
+                <input ref={nameRef} className="input" value={ctx.productName} onChange={(e) => set('productName', e.target.value)} placeholder="Acme Analytics" />
               </label>
               <label className="field">
                 <span className="label">
@@ -527,7 +547,7 @@ export function NewAudit({ fromId }: { fromId?: string }) {
                 )}
                 <p className="tiny muted" style={{ marginTop: 12 }}>
                   Have a Claude Platform API key?{' '}
-                  <button className="linklike" disabled={!canRun} onClick={() => run()}>
+                  <button className="linklike" onClick={runWithKey}>
                     Run it here with your key
                   </button>
                   . Faster, and you can re-evaluate findings in place.

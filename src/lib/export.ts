@@ -96,7 +96,7 @@ export function toMarkdown(audit: Audit): string {
   }
   if (r.experiments.length) {
     out.push(
-      `## Experiments (by ICE)\n` +
+      `## Experiments (by ICE)\n\n_ICE is a priority score out of 10: the average of impact (how much it should lift activation), confidence (how strong the evidence is) and ease (how cheap it is to ship). Higher means do it sooner._\n\n` +
         r.experiments
           .map((e) =>
             [

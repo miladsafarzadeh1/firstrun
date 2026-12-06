@@ -64,7 +64,7 @@ export function HeroReport({ audit }: { audit: Audit }) {
           <span className="hr-body">
             <b>{e.title}</b>
             <span className="tiny muted">
-              ICE {ice(e)} · {e.effort === 'S' ? 'a few days' : e.effort === 'M' ? '1–2 weeks' : 'more than 2 weeks'}
+              Priority {ice(e)}/10 · {e.effort === 'S' ? 'a few days' : e.effort === 'M' ? '1–2 weeks' : 'more than 2 weeks'}
             </span>
           </span>
         </div>

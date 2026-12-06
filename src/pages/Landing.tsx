@@ -324,6 +324,14 @@ export function Landing() {
             </p>
           </details>
           <details>
+            <summary>What's an ICE score?</summary>
+            <p className="muted">
+              A common way growth teams rank experiments. Each experiment gets three scores from 1 to 10: impact (how much it should lift
+              activation), confidence (how strong the evidence from your screens is) and ease (how cheap it is to build and ship). ICE is their
+              average. FirstRun sorts experiments by it, so the top one is where to start.
+            </p>
+          </details>
+          <details>
             <summary>How do I know the findings are right?</summary>
             <p className="muted">
               Add how many users reached each step, from PostHog, Mixpanel, Amplitude or a spreadsheet. FirstRun compares its predicted

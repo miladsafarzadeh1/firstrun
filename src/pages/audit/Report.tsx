@@ -317,8 +317,8 @@ export function Report({ audit }: { audit: Audit }) {
                 </p>
               </div>
               <div className="sh-side">
-                <span className="sh-ice num">
-                  <b>{ice(startExp)}</b> ICE
+                <span className="sh-ice num" title="ICE: average of impact, confidence and ease, out of 10">
+                  <b>{ice(startExp)}</b>/10 ICE
                 </span>
                 <span className="tiny muted">Effort {startExp.effort === 'S' ? 'days' : startExp.effort === 'M' ? '1–2 weeks' : 'more than 2 weeks'}</span>
                 <div className="row no-print" style={{ gap: 6, marginTop: 6 }}>
@@ -476,7 +476,7 @@ export function Report({ audit }: { audit: Audit }) {
             <div className="section-head">
               <div>
                 <h3>Experiments</h3>
-                <p className="small muted">Ordered by ICE: the average of impact, confidence and ease, each scored 1–10.</p>
+                <p className="small muted">Highest priority first. Each has an ICE score, a priority score out of 10: the average of impact (how much it should lift activation), confidence (how strong the evidence is) and ease (how cheap it is to ship). Higher means do it sooner.</p>
               </div>
             </div>
             {r.activationDefinition && (

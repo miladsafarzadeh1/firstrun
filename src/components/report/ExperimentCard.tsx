@@ -12,7 +12,7 @@ export function ExperimentCard({ experiment: e, onFinding }: { experiment: Exper
           <span className="faint small num">{e.id}</span>
           <h4>{e.title}</h4>
         </div>
-        <div className="ice" title="ICE = average of impact, confidence and ease (1–10)">
+        <div className="ice" title="ICE priority score: the average of impact, confidence and ease, each 1–10">
           <b className="num">{ice(e).toFixed(1)}</b>
           <span>ICE</span>
         </div>
@@ -34,7 +34,7 @@ export function ExperimentCard({ experiment: e, onFinding }: { experiment: Exper
       </dl>
       <div className="exp-meta">
         <span className="ice-parts num">
-          Impact {e.impact}, confidence {e.confidence}, ease {e.ease}
+          Impact {e.impact} · confidence {e.confidence} · ease {e.ease}, averaged into ICE
         </span>
         <span className="tag">Effort: {EFFORT[e.effort]}</span>
         {e.findingIds.map((id) =>

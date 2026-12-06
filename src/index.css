@@ -1130,13 +1130,6 @@ footer.site a {
 footer.site .inner {
   align-items: center;
 }
-footer.site .ph-badge {
-  display: inline-block;
-  line-height: 0;
-}
-footer.site .ph-badge img {
-  display: block;
-}
 
 @media (max-width: 720px) {
   .page {

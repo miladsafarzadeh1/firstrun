@@ -24,8 +24,28 @@
   max-width: 100%;
   height: auto;
 }
-.ph-badge-hero {
+.ph-badge {
   margin-bottom: 26px;
+}
+.ph-teaser {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 26px;
+  padding: 7px 14px 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  font-size: 0.9rem;
+  font-weight: 550;
+  color: var(--ink);
+}
+.ph-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff6154;
+  box-shadow: 0 0 0 3px rgba(255, 97, 84, 0.18);
 }
 .hero-copy .lead {
   max-width: 58ch;

@@ -1,53 +1,51 @@
 import { useTheme } from '../lib/theme'
 import { track } from '../lib/track'
 
-// FirstRun's Product Hunt launch. The badge stays hidden until the launch is public,
-// sits in the hero for launch week, then moves to the footer for good.
+// FirstRun's Product Hunt launch. Before it goes live the hero shows a plain teaser line
+// (the launch page isn't public yet, so there's nothing to link to). From launch on,
+// the hero shows Product Hunt's badge for good.
 const POST_ID = '1346292'
 const POST_URL =
   'https://www.producthunt.com/posts/firstrun-2?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-firstrun-2'
 const LAUNCH_AT = Date.parse('2026-12-09T08:01:00Z') // 12:01 AM Pacific
-const HERO_UNTIL = LAUNCH_AT + 7 * 24 * 60 * 60 * 1000
+const LAUNCH_DAY = 'December 9'
 
-type Placement = 'hero' | 'footer'
+type Mode = 'teaser' | 'badge'
 
-/** `?ph=hero` or `?ph=footer` forces a placement, for checking the layout before launch. */
-function forced(): Placement | null {
+/** `?ph=teaser` or `?ph=badge` forces a state, for checking the layout. */
+function forced(): Mode | null {
   try {
     const v = new URLSearchParams(window.location.search).get('ph')
-    return v === 'hero' || v === 'footer' ? v : null
+    return v === 'teaser' || v === 'badge' ? v : null
   } catch {
     return null
   }
 }
 
-export function badgePlacement(now = Date.now()): Placement | null {
-  const f = forced()
-  if (f) return f
-  if (now < LAUNCH_AT) return null
-  return now < HERO_UNTIL ? 'hero' : 'footer'
+export function productHuntMode(now = Date.now()): Mode {
+  return forced() ?? (now < LAUNCH_AT ? 'teaser' : 'badge')
 }
 
-export function ProductHuntBadge({ where }: { where: Placement }) {
+export function ProductHuntBadge() {
   const { theme } = useTheme()
-  if (badgePlacement() !== where) return null
-  const w = where === 'hero' ? 250 : 200
-  const h = Math.round((w * 54) / 250)
+
+  if (productHuntMode() === 'teaser') {
+    return (
+      <p className="ph-teaser">
+        <span className="ph-dot" aria-hidden />
+        Launching on Product Hunt on {LAUNCH_DAY}
+      </p>
+    )
+  }
+
   return (
-    <a
-      className={`ph-badge ph-badge-${where}`}
-      href={POST_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={() => track('Product Hunt badge clicked', { where })}
-    >
+    <a className="ph-badge" href={POST_URL} target="_blank" rel="noopener noreferrer" onClick={() => track('Product Hunt badge clicked')}>
       <img
         src={`https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=${POST_ID}&theme=${theme === 'dark' ? 'dark' : 'light'}`}
         alt="FirstRun on Product Hunt"
-        width={w}
-        height={h}
+        width={250}
+        height={54}
         referrerPolicy="no-referrer"
-        loading={where === 'hero' ? 'eager' : 'lazy'}
         decoding="async"
       />
     </a>

@@ -14,7 +14,7 @@ const VERDICT: Record<Segment['verdict'], { label: string; cls: string; title: s
 
 export function FunnelOverlay({ audit, onOpenFinding }: { audit: Audit; onOpenFinding: (id: string) => void }) {
   const r = audit.result!
-  const readOnly = !!audit.isSample
+  const readOnly = !!audit.isSample || !!audit.library
   const [editing, setEditing] = useState(false)
   const a = useMemo(() => (audit.funnel ? analyzeFunnel(audit.steps, r, audit.funnel) : null), [audit.funnel, audit.steps, r])
   const findingTitle = (id: string) => r.findings.find((f) => f.id === id)?.title || id

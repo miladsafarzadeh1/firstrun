@@ -83,6 +83,13 @@ export function ApiKeyForm({ onSaved, compact }: { onSaved?: () => void; compact
                 platform.claude.com
               </a>
               . We check it with a tiny test call, then store it only in this browser.
+              <span style={{ display: 'block', marginTop: 6 }}>
+                Tip: make the key in its own{' '}
+                <a href="https://platform.claude.com/settings/workspaces" target="_blank" rel="noreferrer">
+                  workspace
+                </a>{' '}
+                with a low monthly spend limit, so FirstRun can never spend more than you planned.
+              </span>
             </span>
           )}
         </label>

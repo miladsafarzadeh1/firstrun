@@ -16,6 +16,9 @@ import { FindingCard } from '../../components/report/FindingCard'
 import { ExperimentCard } from '../../components/report/ExperimentCard'
 import { FunnelOverlay } from '../../components/report/FunnelOverlay'
 import { FindingRow } from '../../components/report/FindingRow'
+import { ClaudeFollowUp } from '../../components/ClaudeFollowUp'
+import { PublishToLibrary } from '../../components/PublishToLibrary'
+import { useSettings } from '../../lib/hooks'
 import { Icon, Menu, ScoreSeg, copyText, toast, Confidence } from '../../components/ui'
 import '../../components/report/report.css'
 
@@ -26,6 +29,14 @@ export function Report({ audit }: { audit: Audit }) {
   const [parent, setParent] = useState<Audit | undefined>()
   // Top findings open by default; the rest are one-line rows that open on demand.
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [followUp, setFollowUp] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  // Scores and the tracking plan are reference material: summarized until opened (always full in print).
+  const [openRef, setOpenRef] = useState<Record<string, boolean>>({})
+  const toggleRef = (id: string) => setOpenRef((o) => ({ ...o, [id]: !o[id] }))
+  const { hasKey } = useSettings()
+  // Without a key, re-evaluation runs as a follow-up in the user's Claude chat.
+  const viaChat = !hasKey && !isMockMode()
 
   useEffect(() => {
     setFeedback(audit.feedback || {})
@@ -41,7 +52,7 @@ export function Report({ audit }: { audit: Audit }) {
   const pr = parent?.result
   const pOverall = pr ? overallScore(pr.scores) : undefined
   const pStats = parent ? flowStats(parent.steps) : undefined
-  const readOnly = !!audit.isSample
+  const readOnly = !!audit.isSample || !!audit.library
 
   const setFb = (id: string, fb: FindingFeedback | null) => {
     const next = { ...feedback }
@@ -90,10 +101,34 @@ export function Report({ audit }: { audit: Audit }) {
 
   return (
     <div className="page">
-      {readOnly && (
+      {audit.library ? (
         <div className="callout callout-info no-print" style={{ marginBottom: 24 }}>
-          This is a sample report for Taskloom, a fictional product. <a href="#/new">Audit your own onboarding</a> to get one for your flow.
+          From the <a href="#/library">Activation Index</a>
+          {audit.library.author && (
+            <>
+              , published by{' '}
+              {audit.library.authorUrl ? (
+                <a href={audit.library.authorUrl} target="_blank" rel="noreferrer nofollow">
+                  {audit.library.author}
+                </a>
+              ) : (
+                audit.library.author
+              )}
+            </>
+          )}
+          . An AI audit of the public signup flow, not a statement from the company.{' '}
+          {audit.library.productUrl && (
+            <a href={audit.library.productUrl} target="_blank" rel="noreferrer nofollow">
+              Visit the product ↗
+            </a>
+          )}
         </div>
+      ) : (
+        readOnly && (
+          <div className="callout callout-info no-print" style={{ marginBottom: 24 }}>
+            This is a sample report for Taskloom, a fictional product. <a href="#/new">Audit your own onboarding</a> to get one for your flow.
+          </div>
+        )
       )}
 
       <div className="spread" style={{ marginBottom: 28 }}>
@@ -151,6 +186,17 @@ export function Report({ audit }: { audit: Audit }) {
                   Audit file (.json)
                   <small>Import it in another browser</small>
                 </button>
+                {!readOnly && (
+                  <button
+                    onClick={() => {
+                      close()
+                      setPublishing(true)
+                    }}
+                  >
+                    Publish to the library
+                    <small>Share it in the public Activation Index</small>
+                  </button>
+                )}
               </>
             )}
           </Menu>
@@ -167,7 +213,7 @@ export function Report({ audit }: { audit: Audit }) {
                     }}
                   >
                     Edit the flow map
-                    <small>Fix steps, then run the audit again</small>
+                    <small>Fix steps, then re-score the audit</small>
                   </button>
                   <button
                     onClick={async () => {
@@ -200,6 +246,7 @@ export function Report({ audit }: { audit: Audit }) {
               href={`#/audit/${audit.id}`}
               onClick={(e) => {
                 e.preventDefault()
+                if (id === 'scores' || id === 'tracking') setOpenRef((o) => ({ ...o, [id]: true }))
                 jump(id)
               }}
             >
@@ -398,11 +445,14 @@ export function Report({ audit }: { audit: Audit }) {
             {!readOnly && disagreements > 0 && (
               <div className="feedback-bar no-print">
                 <span className="small">
-                  You disagreed with {disagreements} finding{disagreements > 1 ? 's' : ''}. FirstRun can re-score the flow with your context.
-                  {!isMockMode() && audit.source !== 'claude-chat' && <span style={{ opacity: 0.7 }}> Costs about the same as the first analysis.</span>}
-                  {audit.source === 'claude-chat' && <span style={{ opacity: 0.7 }}> This uses your API key. Without one, tell Claude in the same chat and paste the new result into a new audit.</span>}
+                  You disagreed with {disagreements} finding{disagreements > 1 ? 's' : ''}. Claude can re-score the flow with your context.
+                  {viaChat ? (
+                    <span style={{ opacity: 0.7 }}> Runs as one follow-up message in your Claude chat.</span>
+                  ) : (
+                    !isMockMode() && <span style={{ opacity: 0.7 }}> Uses your API key; costs about the same as the first analysis.</span>
+                  )}
                 </span>
-                <button className="btn btn-sm" onClick={() => startAnalysis(audit.id, { withFeedback: true })}>
+                <button className="btn btn-sm" onClick={() => (viaChat ? setFollowUp(true) : startAnalysis(audit.id, { withFeedback: true }))}>
                   Re-evaluate with my feedback
                 </button>
               </div>
@@ -447,14 +497,25 @@ export function Report({ audit }: { audit: Audit }) {
 
           {!hasFunnel && <FunnelOverlay audit={audit} onOpenFinding={openFinding} />}
 
-          <section id="scores" className="section">
+          <section id="scores" className={`section collapsible ${openRef.scores ? '' : 'is-collapsed'}`}>
             <div className="section-head">
               <div>
                 <h3>Scores by dimension</h3>
                 <p className="small muted">Each dimension is scored 0–3 against the FirstRun framework anchors.</p>
               </div>
+              <button className="btn btn-sm btn-ghost no-print" aria-expanded={!!openRef.scores} aria-controls="scores-full" onClick={() => toggleRef('scores')}>
+                {openRef.scores ? 'Hide reasons' : 'Show reasons'}
+              </button>
             </div>
-            <div className="score-rows">
+            <div className="score-compact when-closed">
+              {r.scores.map((s) => (
+                <div key={s.dimension}>
+                  <span className="small">{DIMENSION_BY_ID[s.dimension].name}</span>
+                  <ScoreSeg score={s.score} />
+                </div>
+              ))}
+            </div>
+            <div className="score-rows when-open" id="scores-full">
               {r.scores.map((s) => {
                 const prev = pr?.scores.find((p) => p.dimension === s.dimension)
                 return (
@@ -476,20 +537,27 @@ export function Report({ audit }: { audit: Audit }) {
             </div>
           </section>
 
-          <section id="tracking" className="section">
+          <section id="tracking" className={`section collapsible ${openRef.tracking ? '' : 'is-collapsed'}`}>
             <div className="section-head">
               <div>
                 <h3>Tracking plan</h3>
-                <p className="small muted">The events you need to see the funnel and measure the experiments.</p>
+                <p className="small muted">The {r.instrumentation.length} events you need to see the funnel and measure the experiments.</p>
               </div>
-              <button
-                className="btn btn-sm no-print"
-                onClick={() => copyText(JSON.stringify(r.instrumentation, null, 2), 'Tracking plan copied as JSON')}
-              >
-                Copy as JSON
-              </button>
+              <span className="row no-print" style={{ gap: 8 }}>
+                <button className="btn btn-sm btn-ghost" aria-expanded={!!openRef.tracking} aria-controls="tracking-full" onClick={() => toggleRef('tracking')}>
+                  {openRef.tracking ? 'Hide details' : 'Show details'}
+                </button>
+                <button className="btn btn-sm" onClick={() => copyText(JSON.stringify(r.instrumentation, null, 2), 'Tracking plan copied as JSON')}>
+                  Copy as JSON
+                </button>
+              </span>
             </div>
-            <div className="table-wrap">
+            <div className="event-chips when-closed">
+              {r.instrumentation.map((t) => (
+                <code key={t.event}>{t.event}</code>
+              ))}
+            </div>
+            <div className="table-wrap when-open" id="tracking-full">
               <table className="data">
                 <thead>
                   <tr>
@@ -590,6 +658,8 @@ export function Report({ audit }: { audit: Audit }) {
       </div>
 
       <ScreenViewer screens={audit.screens} steps={audit.steps} openId={viewing} onClose={() => setViewing(null)} />
+      {!readOnly && <ClaudeFollowUp audit={audit} kind="feedback" open={followUp} onClose={() => setFollowUp(false)} />}
+      {!readOnly && <PublishToLibrary audit={audit} open={publishing} onClose={() => setPublishing(false)} />}
     </div>
   )
 }

@@ -23,16 +23,33 @@ export function Settings() {
       </div>
 
       <section className="panel stack">
-        <h3>Anthropic API key</h3>
+        <h3>You don't need an API key</h3>
         <p className="small muted">
-          FirstRun sends your screenshots from this browser straight to Anthropic's API with your key. You are billed by Anthropic for what
-          you use. FirstRun never sees your key or your screens.
+          By default FirstRun runs on your own Claude plan. Upload your screens on New audit and choose "Audit free with your Claude account":
+          you get one PDF to drop into a Claude chat, then paste the result back for the full report.
+        </p>
+        <div className="row">
+          <a className="btn" href="#/new">
+            Start an audit
+          </a>
+        </div>
+      </section>
+
+      <section className="panel stack" style={{ marginTop: 20 }}>
+        <h3>
+          Claude Platform API key <span className="opt">optional</span>
+        </h3>
+        <p className="small muted">
+          With a key, FirstRun calls Claude from this browser straight to Anthropic's API, so audits run right here and you can re-evaluate
+          findings in place. Anthropic bills the key's Console organization. FirstRun never sees your key or your screens.
         </p>
         <ApiKeyForm />
       </section>
 
       <section className="panel stack" style={{ marginTop: 20 }}>
-        <h3>Model</h3>
+        <h3>
+          Model <span className="opt">for API key runs</span>
+        </h3>
         <div className="stack" style={{ ['--gap' as string]: '10px' }}>
           {MODELS.map((m) => (
             <label key={m.id} className="check" style={{ padding: '10px 12px', border: '1px solid var(--line)', borderRadius: 10 }}>
@@ -93,19 +110,6 @@ export function Settings() {
         </div>
       </section>
 
-      <section className="panel stack" style={{ marginTop: 20 }}>
-        <h3>No API key?</h3>
-        <p className="small muted">
-          You can run the same audit in your own Claude chat. Upload your screens on New audit and choose "Run it in Claude instead":
-          FirstRun gives you the numbered screens and a prompt with the full framework, and you paste Claude's reply back to get the
-          complete report.
-        </p>
-        <div className="row">
-          <a className="btn" href="#/new">
-            Start an audit
-          </a>
-        </div>
-      </section>
     </div>
   )
 }

@@ -8,6 +8,8 @@ import { getModel, isMockMode } from '../../lib/settings'
 import { Lane, LaneLegend } from '../../components/Lane'
 import { ScreenViewer } from '../../components/ScreenViewer'
 import { Confidence, Icon } from '../../components/ui'
+import { ClaudeFollowUp } from '../../components/ClaudeFollowUp'
+import { useSettings } from '../../lib/hooks'
 
 type CtxKey = 'productType' | 'persona' | 'activationEvent' | 'platform'
 const CHIPS: { key: CtxKey; label: string }[] = [
@@ -22,6 +24,10 @@ export function MapReview({ audit }: { audit: Audit }) {
   const [ctx, setCtx] = useState<AuditContext>(audit.context)
   const [viewing, setViewing] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
+  const [followUp, setFollowUp] = useState(false)
+  const { hasKey } = useSettings()
+  // Without a key (e.g. an audit that came from a Claude chat), re-scoring is a follow-up in that chat.
+  const viaChat = !hasKey && !isMockMode()
   const latest = useRef({ steps, ctx })
   latest.current = { steps, ctx }
 
@@ -80,7 +86,8 @@ export function MapReview({ audit }: { audit: Audit }) {
 
   async function run() {
     await saveAudit({ ...audit, steps, context: ctx, status: 'mapped' })
-    startAnalysis(audit.id)
+    if (viaChat) setFollowUp(true)
+    else startAnalysis(audit.id)
   }
 
   const stats = flowStats(steps)
@@ -212,26 +219,43 @@ export function MapReview({ audit }: { audit: Audit }) {
 
       <div className="feedback-bar no-print" style={{ marginTop: 32 }}>
         <span className="small">
-          {noValue ? 'No step is marked as first value. FirstRun will treat value as not reached.' : 'Looks right? Run the full audit.'}{' '}
-          {!isMockMode() && <span style={{ opacity: 0.7 }}>Estimated cost ~${est.cost.toFixed(2)}</span>}
+          {noValue ? 'No step is marked as first value. FirstRun will treat value as not reached.' : audit.result ? 'Looks right? Re-score the audit on this map.' : 'Looks right? Run the full audit.'}{' '}
+          {viaChat ? (
+            <span style={{ opacity: 0.7 }}>Runs as one follow-up message in your Claude chat.</span>
+          ) : (
+            !isMockMode() && <span style={{ opacity: 0.7 }}>Estimated cost ~${est.cost.toFixed(2)}</span>
+          )}
         </span>
         <span className="row" style={{ gap: 8 }}>
-          <button
-            className="btn btn-sm"
-            style={{ ['--bg' as string]: 'transparent', ['--fg' as string]: 'var(--canvas)', ['--bd' as string]: 'color-mix(in srgb, var(--canvas) 35%, transparent)' }}
-            onClick={() => {
-              if (confirm('Re-map from scratch? Your edits to the steps will be replaced.')) startMapping(audit.id)
-            }}
-          >
-            Re-map
-          </button>
+          {audit.result ? (
+            <button
+              className="btn btn-sm"
+              style={{ ['--bg' as string]: 'transparent', ['--fg' as string]: 'var(--canvas)', ['--bd' as string]: 'color-mix(in srgb, var(--canvas) 35%, transparent)' }}
+              onClick={() => saveAudit({ ...audit, steps, context: ctx, status: 'complete' })}
+            >
+              Back to the report
+            </button>
+          ) : (
+            !viaChat && (
+              <button
+                className="btn btn-sm"
+                style={{ ['--bg' as string]: 'transparent', ['--fg' as string]: 'var(--canvas)', ['--bd' as string]: 'color-mix(in srgb, var(--canvas) 35%, transparent)' }}
+                onClick={() => {
+                  if (confirm('Re-map from scratch? Your edits to the steps will be replaced.')) startMapping(audit.id)
+                }}
+              >
+                Re-map
+              </button>
+            )
+          )}
           <button className="btn btn-sm" onClick={run}>
-            Run the audit
+            {viaChat ? 'Re-score in Claude' : audit.result ? 'Re-run the audit' : 'Run the audit'}
           </button>
         </span>
       </div>
 
       <ScreenViewer screens={audit.screens} steps={steps} openId={viewing} onClose={() => setViewing(null)} />
+      <ClaudeFollowUp audit={{ ...audit, steps, context: ctx }} kind="rescore" open={followUp} onClose={() => setFollowUp(false)} />
     </div>
   )
 }

@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/build-library-index.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/build-library-index.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
@@ -26,5 +28,5 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   },
-  "description": "FirstRun — AI activation audits for onboarding flows"
+  "description": "FirstRun \u2014 AI activation audits for onboarding flows"
 }

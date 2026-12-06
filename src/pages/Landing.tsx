@@ -7,10 +7,12 @@ import { DIMENSIONS } from '../lib/rubric'
 import { getSample, SAMPLE_V1_ID } from '../lib/sample'
 import { flowStats, formatDuration } from '../lib/pipeline'
 import { analyzeFunnel, pct } from '../lib/funnel'
+import { LibraryCard, useLibraryIndex } from './Library'
 import './landing.css'
 
 export function Landing() {
   const sample = getSample(SAMPLE_V1_ID)!
+  const library = useLibraryIndex()
   const r = sample.result!
   const stats = flowStats(sample.steps)
   const fa = sample.funnel ? analyzeFunnel(sample.steps, r, sample.funnel) : null
@@ -96,25 +98,28 @@ export function Landing() {
         </div>
         <ol className="how">
           <li>
-            <h4>Upload the flow</h4>
+            <h4>Upload your flow</h4>
             <p className="muted">Screenshots in order, or a screen recording. FirstRun pulls the distinct screens out of a video right in your browser.</p>
           </li>
           <li>
-            <h4>Check the map</h4>
+            <h4>Drop one PDF into Claude</h4>
             <p className="muted">
-              Before judging anything, FirstRun shows how it read your flow: the steps, what it assumed about your product, and where it thinks
-              value lands. Fix what it got wrong.
+              FirstRun packs the instructions and your screens into one PDF. Drag it into a Claude chat. It runs on your own Claude plan, with no
+              API key.
             </p>
           </li>
           <li>
-            <h4>Get the audit</h4>
-            <p className="muted">A score out of 100, findings tied to exact screens, a friction map, experiments ranked by ICE, and a tracking plan.</p>
+            <h4>Paste the result back</h4>
+            <p className="muted">
+              Copy Claude's JSON into FirstRun and get the full report: a score out of 100, findings tied to exact screens, a friction map,
+              ranked experiments and a tracking plan.
+            </p>
           </li>
           <li>
             <h4>Check it, then re-audit</h4>
             <p className="muted">
-              Disagree with a finding and it re-evaluates. Add your funnel numbers to see which predictions your users confirm. Ship changes,
-              upload the new version, see what improved.
+              Fix the flow map or dispute a finding and Claude re-scores it. Add your funnel numbers to see which predictions your users
+              confirm. Ship changes, upload the new version, see what improved.
             </p>
           </li>
         </ol>
@@ -178,6 +183,27 @@ export function Landing() {
         </div>
       </section>
 
+      {library && library.length >= 3 && (
+        <section className="page band">
+          <div className="section-head">
+            <div>
+              <h2>Browse real audits</h2>
+              <p className="muted" style={{ marginTop: 8 }}>
+                The Activation Index: onboarding audits of real products, published by the people who ran them.
+              </p>
+            </div>
+            <a className="btn" href="#/library">
+              See all {library.length}
+            </a>
+          </div>
+          <div className="lib-grid">
+            {library.slice(0, 3).map((e) => (
+              <LibraryCard key={e.slug} e={e} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="page band">
         <div className="section-head">
           <div>
@@ -221,6 +247,45 @@ export function Landing() {
             </li>
           </ul>
         </div>
+      </section>
+
+      <section className="page band" id="teams">
+        <div className="section-head">
+          <div>
+            <h2>For product teams</h2>
+            <p className="muted" style={{ marginTop: 8 }}>
+              No vendor to vet and no seats to buy. A few habits make it work well across a team.
+            </p>
+          </div>
+        </div>
+        <dl className="framework">
+          <div>
+            <dt>Give it its own key</dt>
+            <dd className="muted">
+              Create a Claude Platform workspace just for FirstRun and set a low monthly spend limit. Each person pastes that key; FirstRun shows
+              the estimated cost before every run.
+            </dd>
+          </div>
+          <div>
+            <dt>Nothing new to security-review</dt>
+            <dd className="muted">
+              A static page with no backend and no accounts. Screens go from the browser to Anthropic under your organization's existing terms.
+            </dd>
+          </div>
+          <div>
+            <dt>Re-audit every release</dt>
+            <dd className="muted">
+              Start the next audit from the last one. FirstRun compares versions and marks each old finding resolved, improved, persisting or
+              regressed.
+            </dd>
+          </div>
+          <div>
+            <dt>Bring the report to planning</dt>
+            <dd className="muted">
+              Export Markdown for Linear, Notion or GitHub, a PDF for the review, and the tracking plan as JSON for whoever owns analytics.
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <section className="page band">

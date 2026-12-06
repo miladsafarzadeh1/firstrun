@@ -10,12 +10,14 @@ import { NewAudit } from './pages/NewAudit'
 import { AuditPage } from './pages/AuditPage'
 import { Settings } from './pages/Settings'
 import { Privacy } from './pages/Privacy'
+import { LibraryAudit, LibraryList, useLibraryIndex } from './pages/Library'
 
 export default function App() {
   const route = useRoute()
   const { hasKey } = useSettings()
   const mock = isMockMode()
   const [first, second] = route.parts
+  const library = useLibraryIndex()
 
   useEffect(() => {
     pageview(window.location.hash)
@@ -29,6 +31,7 @@ export default function App() {
   else if (first === 'audit' && second) page = <AuditPage id={second} />
   else if (first === 'settings') page = <Settings />
   else if (first === 'privacy') page = <Privacy />
+  else if (first === 'library') page = second ? <LibraryAudit slug={second} /> : <LibraryList />
   else
     page = (
       <div className="page narrow stack">
@@ -57,6 +60,11 @@ export default function App() {
           </a>
           {mock && <span className="tag tag-medium">Mock mode</span>}
           <nav className="nav" aria-label="Main">
+            {!!library?.length && (
+              <a href="#/library" aria-current={cur('library')} className="hide-sm">
+                Library
+              </a>
+            )}
             <a href="#/audits" aria-current={cur('audits') || cur('audit')}>
               Audits
             </a>
@@ -87,6 +95,7 @@ export default function App() {
           </span>
           <span className="row" style={{ gap: 16 }}>
             <a href="#/privacy">Privacy</a>
+            {!!library?.length && <a href="#/library">Library</a>}
             <a href="#/audit/sample-taskloom-v1">Sample audit</a>
           </span>
         </div>

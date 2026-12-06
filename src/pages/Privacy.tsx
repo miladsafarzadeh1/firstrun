@@ -10,8 +10,15 @@ export function Privacy() {
       <h3>What happens to your screenshots</h3>
       <p>
         Images and recordings are processed in your browser. Recordings are turned into still screens locally; the video itself is never
-        uploaded. When you run an audit, the screens are sent from your browser directly to Anthropic's API using your own API key, and
-        Anthropic's{' '}
+        uploaded anywhere by FirstRun.
+      </p>
+      <p>
+        <b>By default</b> (audit free with your Claude account), FirstRun builds the audit pack PDF in your browser and you download it. You
+        drop it into your own Claude chat, so it is handled under your Claude account and its terms. FirstRun only sees the result you paste
+        back, and stores it in this browser.
+      </p>
+      <p>
+        <b>With an API key</b> (optional), the screens are sent from your browser directly to Anthropic's API, and Anthropic's{' '}
         <a href="https://www.anthropic.com/legal/commercial-terms" target="_blank" rel="noreferrer">
           commercial terms
         </a>{' '}
@@ -24,16 +31,9 @@ export function Privacy() {
 
       <h3>What is stored, and where</h3>
       <p>
-        Audits, including screenshots and results, are saved in your browser's IndexedDB storage on this device. Your API key is saved in
-        this browser's local storage, or only for the current tab if you turn off "Remember on this device". Delete everything at any time
-        from Settings, or by clearing site data in your browser.
-      </p>
-
-      <h3>Running an audit in a Claude chat</h3>
-      <p>
-        If you choose "Run it in Claude instead", FirstRun creates the numbered screens and the prompt in your browser. You attach them to
-        your own Claude chat, so they are handled under your Claude account and its terms. FirstRun only sees the reply you paste back, and
-        stores it in this browser.
+        Audits, including screenshots and results, are saved in your browser's IndexedDB storage on this device. If you add an API key, it is
+        saved in this browser's local storage, or only for the current tab if you turn off "Remember on this device". Delete everything at any
+        time from Settings, or by clearing site data in your browser.
       </p>
 
       <h3>Funnel numbers</h3>

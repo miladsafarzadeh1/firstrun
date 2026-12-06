@@ -177,6 +177,15 @@ export interface ObservedFunnel {
 /** Where the analysis ran: through the API with the user's key, or in a Claude chat and pasted back. */
 export type AuditSource = 'api' | 'claude-chat'
 
+export interface LibraryMeta {
+  slug: string
+  publishedAt: string // ISO date
+  author?: string
+  authorUrl?: string
+  productUrl?: string
+  note?: string
+}
+
 export interface Audit {
   id: string
   createdAt: number
@@ -184,6 +193,8 @@ export interface Audit {
   version: number
   parentId?: string
   isSample?: boolean
+  /** Set on audits loaded from the public library (read-only). */
+  library?: LibraryMeta
   source?: AuditSource // undefined = 'api' (audits created before this field existed)
   funnel?: ObservedFunnel
   status: AuditStatus

@@ -105,6 +105,7 @@ export function startAnalysis(auditId: string, opts: { withFeedback?: boolean } 
     await saveAudit(planned)
     if (!isMockMode()) {
       track('Audit completed', {
+        method: 'api-key',
         screens: bucket(planned.screens.length),
         version: planned.version > 1 ? 'v2+' : 'v1',
         revision: opts.withFeedback ? 'feedback' : 'first',

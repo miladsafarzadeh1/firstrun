@@ -86,7 +86,7 @@ export function contextText(ctx: AuditContext, heading = 'PRODUCT CONTEXT') {
   return lines.join('\n')
 }
 
-function stepsText(steps: Step[]) {
+export function stepsText(steps: Step[]) {
   return JSON.stringify(
     steps.map((s) => ({
       id: s.id,
@@ -375,7 +375,7 @@ export function findingIdRemap(rawFindings: { severity?: unknown; confidence?: u
   return out
 }
 
-function feedbackText(audit: Audit) {
+export function feedbackText(audit: Audit) {
   const prev = audit.result?.findings || []
   const entries = Object.entries(audit.feedback || {})
   if (!entries.length || !prev.length) return ''

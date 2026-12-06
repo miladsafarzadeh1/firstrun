@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Audit, AuditContext, Screen } from '../lib/types'
-import { buildAuditFromChat, buildClaudePrompt, CLAUDE_NEW_CHAT_URL, ImportError, screensZip } from '../lib/claudeChat'
+import { buildAuditFromChat, buildClaudePrompt, CLAUDE_NEW_CHAT_URL, CONTINUE_MESSAGE, ImportError, screensZip } from '../lib/claudeChat'
 import { buildAuditPack } from '../lib/auditPack'
 import { saveAudit } from '../lib/storage'
 import { navigate } from '../lib/hooks'
@@ -26,6 +26,7 @@ interface Props {
 export function ClaudeHandoff({ open, onClose, screens, context, parent, recordings = [] }: Props) {
   const [reply, setReply] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [cutOff, setCutOff] = useState(false)
   const [pending, setPending] = useState<{ audit: Audit; warnings: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState({ zip: false, prompt: false })
@@ -65,7 +66,7 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
 
   async function finish(audit: Audit) {
     await saveAudit(audit)
-    track('Claude result imported', { screens: bucket(n), version: audit.version > 1 ? 'v2+' : 'v1' })
+    track('Audit completed', { method: 'claude-chat', screens: bucket(n), version: audit.version > 1 ? 'v2+' : 'v1' })
     toast('Report built from your Claude chat')
     close()
     navigate(`/audit/${audit.id}`)
@@ -79,8 +80,9 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
       if (out.warnings.length) setPending(out)
       else await finish(out.audit)
     } catch (e) {
-      const reason = e instanceof ImportError ? 'parse' : 'other'
+      const reason = e instanceof ImportError ? e.kind : 'other'
       track('Claude import failed', { reason })
+      setCutOff(e instanceof ImportError && e.kind === 'cut-off')
       setError(e instanceof Error ? e.message : 'Could not read that reply.')
     } finally {
       setBusy(false)
@@ -231,7 +233,18 @@ export function ClaudeHandoff({ open, onClose, screens, context, parent, recordi
           </details>
         </details>
 
-        {error && <div className="callout callout-error small handoff-msg">{error}</div>}
+        {error && (
+          <div className="callout callout-error small handoff-msg" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
+            <span>{error}</span>
+            {cutOff && (
+              <span>
+                <button className="btn btn-sm" onClick={() => copyText(CONTINUE_MESSAGE, 'Message copied')}>
+                  Copy the "send the full JSON" message
+                </button>
+              </span>
+            )}
+          </div>
+        )}
 
         {pending ? (
           <div className="callout callout-warn small stack handoff-msg" style={{ ['--gap' as string]: '10px' }}>

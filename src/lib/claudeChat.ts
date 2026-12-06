@@ -8,10 +8,10 @@
  *
  * Keep the stage rules here in step with prompts.ts when you change the framework.
  */
-import type { Audit, AuditContext, Inferred, Screen } from './types'
+import type { Audit, AuditContext, Inferred, Screen, Step } from './types'
 import { DIMENSIONS, SCREEN_TYPES } from './rubric'
 import { formatTime } from './images'
-import { contextText, findingIdRemap, normalizeMap, normalizePlan, normalizeScore, type RawMap, type RawPlan, type RawScore } from './pipeline'
+import { contextText, feedbackText, findingIdRemap, normalizeMap, normalizePlan, normalizeScore, stepsText, type RawMap, type RawPlan, type RawScore } from './pipeline'
 import { newId } from './storage'
 import { dataUrlToBytes, extOf, makeZip } from './zip'
 
@@ -200,7 +200,18 @@ export function screensZip(
 /* Paste-back                                                          */
 /* ------------------------------------------------------------------ */
 
-export class ImportError extends Error {}
+export class ImportError extends Error {
+  /** 'cut-off': the JSON started but never closed, usually because the reply hit its length limit. */
+  kind: 'missing' | 'cut-off' | 'shape'
+  constructor(message: string, kind: ImportError['kind'] = 'shape') {
+    super(message)
+    this.kind = kind
+  }
+}
+
+/** What to send Claude when its JSON was cut off. */
+export const CONTINUE_MESSAGE =
+  'Your JSON was cut off. Reply with only the complete FirstRun JSON code block again, from the first { to the last }, with nothing before or after it.'
 
 type ChatFinding = RawScore['findings'][number] & { id?: string }
 
@@ -220,7 +231,7 @@ export function extractJson(text: string): unknown {
   const last = text.lastIndexOf('}')
   if (first >= 0 && last > first) candidates.push(text.slice(first, last + 1))
   if (!candidates.length) {
-    throw new ImportError("There's no JSON in what you pasted. Copy Claude's whole reply, including the code block at the end.")
+    throw new ImportError("There's no JSON in what you pasted. Copy Claude's whole reply, including the code block at the end.", 'missing')
   }
   for (const c of candidates) {
     const cleaned = c
@@ -234,7 +245,8 @@ export function extractJson(text: string): unknown {
     }
   }
   throw new ImportError(
-    'The JSON looks incomplete or broken. This usually means Claude\'s reply was cut off. Ask Claude: "Output only the JSON code block again, complete." Then paste that.',
+    'The JSON looks incomplete or broken. This usually means Claude\'s reply was cut off. Copy the message below into the same chat, then paste the new reply here.',
+    'cut-off',
   )
 }
 
@@ -250,16 +262,18 @@ export function buildAuditFromChat(opts: {
   screens: Screen[]
   context: AuditContext
   parent?: Audit
+  /** A user-confirmed flow map. When set, Claude's steps are ignored and findings are validated against these. */
+  steps?: Step[]
 }): ImportOutcome {
   const data = extractJson(opts.text) as ChatResult
-  if (!data || typeof data !== 'object' || !Array.isArray(data.steps) || !data.audit) {
+  if (!data || typeof data !== 'object' || (!Array.isArray(data.steps) && !opts.steps?.length) || !data.audit) {
     throw new ImportError("This JSON isn't a FirstRun result. Make sure you used the prompt from FirstRun and copied the last code block.")
   }
   const warnings: string[] = []
 
   // Screens referenced vs. screens here
   const referenced = new Set<number>()
-  for (const s of data.steps) for (const id of s.screenIds || []) referenced.add(Number(String(id).replace(/\D/g, '')))
+  for (const s of opts.steps || data.steps || []) for (const id of s.screenIds || []) referenced.add(Number(String(id).replace(/\D/g, '')))
   const maxRef = Math.max(0, ...[...referenced].filter(Number.isFinite))
   if (maxRef > opts.screens.length) {
     warnings.push(
@@ -287,7 +301,9 @@ export function buildAuditFromChat(opts: {
 
   const c = data.context || {}
   let mapped: Audit
-  try {
+  if (opts.steps?.length) {
+    mapped = { ...base, steps: opts.steps, context: base.context }
+  } else try {
     mapped = {
       ...base,
       ...normalizeMap(base, {
@@ -298,7 +314,7 @@ export function buildAuditFromChat(opts: {
           activationEvent: asInferred(c.activationEvent)!,
           platform: asInferred(c.platform)!,
         },
-        steps: data.steps,
+        steps: data.steps || [],
       }),
     }
   } catch (e) {
@@ -331,4 +347,70 @@ export function buildAuditFromChat(opts: {
   if (!plan) warnings.push('The result had no experiment plan.')
 
   return { audit: { ...mapped, result: { ...result, ...planPart } }, warnings }
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Follow-ups in the same chat: corrected map, or feedback on findings */
+/* ------------------------------------------------------------------ */
+
+export type FollowUpKind = 'rescore' | 'feedback'
+
+const RETURN_SHAPE =
+  'Reply with the complete updated result as ONE code block fenced with ```json, in exactly the same shape as your previous FirstRun JSON ("firstrun", "context", "steps", "audit", "plan"). Valid JSON only. Keep the step IDs (P1, P2…) and screen IDs (S1, S2…) from the map below. Renumber findings F1, F2… in your new order. Before the JSON, write at most three sentences on what changed.'
+
+export function buildFollowUpMessage(audit: Audit, kind: FollowUpKind): string {
+  const map = `FLOW MAP (confirmed by me — ground truth for step order and IDs):\n${stepsText(audit.steps)}`
+  const ctx = contextText(audit.context, 'PRODUCT CONTEXT (confirmed by me)')
+  if (kind === 'rescore') {
+    return [
+      'FirstRun follow-up for the audit above: I checked your flow map and corrected it.',
+      'Re-run STAGE 2 (score and find) and STAGE 3 (plan) on this corrected map, using the same screenshots and rules as before. Findings must cite these step IDs.',
+      ctx,
+      map,
+      RETURN_SHAPE,
+    ].join('\n\n')
+  }
+  const fb = feedbackText(audit) || 'No specific feedback; re-check each finding against the evidence.'
+  return [
+    'FirstRun follow-up for the audit above: I reviewed your findings.',
+    'Re-evaluate with my feedback. Keep findings I agreed with unless the evidence changes. For each disputed finding, reconsider it using my reason: drop it, downgrade it, or keep it with clearer evidence. Update scores, friction and experiments to match.',
+    fb,
+    ctx,
+    map,
+    RETURN_SHAPE,
+  ].join('\n\n')
+}
+
+/**
+ * Apply a follow-up result to an existing audit, in place: same ID, version and history;
+ * new findings, scores, friction and plan. Feedback is cleared, like an API re-evaluation.
+ */
+export function applyChatUpdate(opts: { text: string; audit: Audit; parent?: Audit; kind: FollowUpKind }): ImportOutcome {
+  const { audit } = opts
+  const out = buildAuditFromChat({
+    text: opts.text,
+    screens: audit.screens,
+    context: audit.context,
+    parent: opts.parent,
+    steps: audit.steps,
+  })
+  const updated: Audit = {
+    ...out.audit,
+    id: audit.id,
+    createdAt: audit.createdAt,
+    version: audit.version,
+    parentId: audit.parentId,
+    funnel: audit.funnel,
+    inferred: audit.inferred,
+    context: audit.context,
+    steps: audit.steps,
+    feedback: {},
+    revisions: (audit.revisions || 0) + 1,
+    model: audit.model,
+    usage: audit.usage,
+    source: audit.source ?? 'claude-chat',
+    status: 'complete',
+  }
+  return { audit: updated, warnings: out.warnings.filter((w) => !w.startsWith('Claude referred to S')) }
 }

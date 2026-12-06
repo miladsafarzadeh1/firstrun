@@ -26,19 +26,24 @@ export type TrackEvent =
   | 'Sample opened'
   | 'Sample screens loaded'
   | 'Audit started'
-  | 'Audit completed'
+  | 'Audit completed' // north star: fired for both methods, with method=api-key | claude-chat
   | 'Audit failed'
+  | 'Audit updated' // a chat follow-up (map fix, feedback) was imported into an existing audit
   | 'Claude handoff opened'
   | 'Claude pack downloaded'
   | 'Claude screens downloaded'
   | 'Claude prompt copied'
   | 'Claude opened'
-  | 'Claude result imported'
+  | 'Claude follow-up copied'
   | 'Claude import failed'
   | 'Funnel saved'
   | 'Funnel cleared'
   | 'Reminder added'
   | 'Report exported'
+  | 'Library audit opened'
+
+/** Every event name is sent with this prefix so one filter shows them all in the dashboard. */
+export const EVENT_PREFIX = 'ev: '
 
 const GOAT = import.meta.env?.VITE_GOATCOUNTER_CODE as string | undefined
 const PLAUSIBLE = import.meta.env?.VITE_PLAUSIBLE_DOMAIN as string | undefined
@@ -79,6 +84,8 @@ export function normalizeRoute(hash: string): string {
   const path = (hash.replace(/^#/, '').split('?')[0] || '/').replace(/\/+$/, '') || '/'
   const parts = path.split('/').filter(Boolean)
   if (parts[0] === 'audit' && parts[1]) return parts[1].startsWith('sample-') ? `/audit/${parts[1]}` : '/audit/:id'
+  // Library entries are public, so their slugs are fine to count.
+  if (parts[0] === 'library' && parts[1] && /^[a-z0-9-]{1,60}$/.test(parts[1])) return `/library/${parts[1]}`
   return '/' + parts.slice(0, 1).join('/')
 }
 
@@ -108,11 +115,11 @@ export function track(event: TrackEvent, props?: Props) {
             .map(([k, v]) => `${k}=${v}`)
             .join(' ')
         : ''
-      const vars = { path: event, title: detail || event, event: true }
+      const vars = { path: EVENT_PREFIX + event, title: detail || event, event: true }
       if (window.goatcounter?.count) window.goatcounter.count(vars)
       else if (queue.length < 20) queue.push(vars)
     } else if (analyticsProvider === 'plausible') {
-      window.plausible?.(event, props ? { props } : undefined)
+      window.plausible?.(EVENT_PREFIX + event, props ? { props } : undefined)
     }
   } catch {
     /* analytics must never break the app */

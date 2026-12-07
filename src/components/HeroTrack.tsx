@@ -131,11 +131,13 @@ export function HeroTrack({ audit }: { audit: Audit }) {
           <b>Sample audit</b> <span className="muted">of Taskloom, a fictional project tool</span>
         </p>
         <p className="track-score">
-          <b className={`num tone-${band.tone}`}>{overall}</b>
-          <span>
-            <b>{band.label}</b>
-            <span className="muted"> out of 100</span>
-          </span>
+          <b className={`num tone-${band.tone}`} aria-label={`${overall} out of 100`}>
+            {overall}
+            <span className="score-of" aria-hidden>
+              /100
+            </span>
+          </b>
+          <span className={`band-chip ${band.tone}`}>{band.label}</span>
         </p>
       </div>
 

@@ -1214,3 +1214,36 @@ footer.site .inner {
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+
+/* Score hierarchy: the number owns its scale (33/100); the verdict is a separate label. */
+.score-of {
+  font-size: 0.34em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted);
+  margin-left: 0.1em;
+}
+.band-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.band-chip::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.band-chip.bad::before {
+  background: var(--high);
+}
+.band-chip.warn::before {
+  background: var(--mid);
+}
+.band-chip.ok::before,
+.band-chip.good::before {
+  background: var(--low);
+}

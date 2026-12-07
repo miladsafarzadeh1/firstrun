@@ -692,3 +692,6 @@
 .landing .panel.teaser-table {
   border-radius: 20px;
 }
+.track-score .score-of {
+  font-size: 0.42em;
+}

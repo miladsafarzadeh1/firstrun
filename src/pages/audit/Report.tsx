@@ -261,9 +261,14 @@ export function Report({ audit }: { audit: Audit }) {
         <div>
           <section id="verdict" className="verdict" style={{ scrollMarginTop: 84 }}>
             <div>
-              <div className={`big-score ${band.tone}`}>{overall}</div>
-              <div className="small" style={{ marginTop: 8 }}>
-                <b>{band.label}</b> <span className="muted">out of 100</span>
+              <div className={`big-score ${band.tone}`} aria-label={`${overall} out of 100, ${band.label}`}>
+                {overall}
+                <span className="score-of" aria-hidden>
+                  /100
+                </span>
+              </div>
+              <div className="small" style={{ marginTop: 12 }}>
+                <span className={`band-chip ${band.tone}`}>{band.label}</span>
                 {pOverall !== undefined && <Delta value={overall - pOverall} suffix={` vs v${parent!.version}`} />}
               </div>
             </div>
